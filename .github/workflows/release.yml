@@ -1,4 +1,4 @@
-name: Build & Attach Android APK Release
+name: Build & Attach Signed Release APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to attach the APK to"
+        description: "Release tag to attach the signed non-debuggable APK to"
         required: true
         default: "v1.0.0"
 
@@ -33,15 +33,36 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run unit tests & build Debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Decode release signing keystore from GitHub Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: RELEASE_KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
 
-      - name: Rename APK for release
+      - name: Run unit tests & build signed non-debuggable Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Verify non-debuggable Release APK
         id: apk
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           APK_NAME="SeedWall-${TAG}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          if "$AAPT2" dump badging "$APK_NAME" | grep -q "application-debuggable"; then
+            echo "ERROR: APK is still debuggable!"
+            exit 1
+          fi
+          echo "VERIFIED: non-debuggable release APK"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "file=$APK_NAME" >> "$GITHUB_OUTPUT"
           ls -lh "$APK_NAME"
@@ -55,5 +76,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
           else
-            gh release create "$TAG" "$FILE" --title "SeedWall $TAG" --generate-notes
+            gh release create "$TAG" "$FILE" --title "SeedWall $TAG" --notes "Signed, R8-minified, non-debuggable release build of SeedWall ($TAG)."
           fi
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
