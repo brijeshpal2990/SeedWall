@@ -83,7 +83,7 @@ Most wallpaper apps are packed with ads, trackers, watermarks, low-resolution re
 
 ## Download APK
 
-Pre-built APK releases are published strictly under **[GitHub Releases](../../releases)** (compiled `.apk` binaries are not committed to the source tree).
+Pre-built APK releases are published strictly under **[GitHub Releases](https://github.com/brijeshpal2990/SeedWall/releases)** (compiled `.apk` binaries are not committed to the source tree).
 
 > **Version `v1.0.0` note:** This is the initial testing release. Further frame-pacing and smoothness optimizations (e.g. hardware shader / AGSL acceleration for high-res slider previews and scrolling) are planned for upcoming updates.
 
@@ -94,7 +94,7 @@ Pre-built APK releases are published strictly under **[GitHub Releases](../../re
 **Prerequisites:** JDK 17 or 21, Android SDK 35 (`ANDROID_HOME` configured).
 
 ```bash
-git clone https://github.com/<your-username>/SeedWall.git
+git clone https://github.com/brijeshpal2990/SeedWall.git
 cd SeedWall
 ./gradlew testDebugUnitTest assembleDebug
 ```
