@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SeedWall</string>
+    <string name="live_wallpaper_label">SeedWall Live Matte</string>
+    <string name="live_wallpaper_description">Offline procedural 4K wallpaper with calm dynamic transitions.</string>
+</resources>
