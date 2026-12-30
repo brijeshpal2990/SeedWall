@@ -76,6 +76,8 @@ import com.seedwall.app.data.db.SeedHistoryEntity
 import com.seedwall.app.data.prefs.UserPreferences
 import com.seedwall.app.domain.model.DeviceTier
 import com.seedwall.app.domain.model.ExportFormat
+import com.seedwall.app.domain.model.M3ePaletteTheme
+import com.seedwall.app.domain.model.NavBarStyle
 import com.seedwall.app.domain.model.ThemeMode
 import com.seedwall.app.domain.model.WallpaperRecipe
 import com.seedwall.app.domain.seed.SeedCatalog
@@ -116,6 +118,8 @@ fun LibraryScreen(
     onDecodeQrUri: (Uri) -> Unit,
     onDecodeQrCameraBitmap: (android.graphics.Bitmap) -> Unit,
     onSetTheme: (ThemeMode) -> Unit,
+    onSetPaletteTheme: (M3ePaletteTheme) -> Unit,
+    onSetNavBarStyle: (NavBarStyle) -> Unit,
     onSetLanguage: (String) -> Unit,
     onSetBlurOverride: (Boolean, Boolean) -> Unit,
     onSetLaunchAnim: (Boolean) -> Unit,
@@ -401,6 +405,8 @@ fun LibraryScreen(
             capabilities = capabilities,
             strings = strings,
             onSetTheme = onSetTheme,
+            onSetPaletteTheme = onSetPaletteTheme,
+            onSetNavBarStyle = onSetNavBarStyle,
             onSetLanguage = onSetLanguage,
             onSetBlurOverride = onSetBlurOverride,
             onSetLaunchAnim = onSetLaunchAnim,
@@ -510,6 +516,8 @@ private fun SettingsFullDialog(
     capabilities: DeviceCapabilities,
     strings: AppStrings,
     onSetTheme: (ThemeMode) -> Unit,
+    onSetPaletteTheme: (M3ePaletteTheme) -> Unit,
+    onSetNavBarStyle: (NavBarStyle) -> Unit,
     onSetLanguage: (String) -> Unit,
     onSetBlurOverride: (Boolean, Boolean) -> Unit,
     onSetLaunchAnim: (Boolean) -> Unit,
@@ -543,7 +551,12 @@ private fun SettingsFullDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(strings.settingsTitle, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.inkPrimary, modifier = Modifier.padding(start = 6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(strings.settingsTitle, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.inkPrimary, modifier = Modifier.padding(start = 6.dp))
+                    Surface(shape = CircleShape, color = p.accentContainer) {
+                        Text("v2.0", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.onAccentContainer, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                    }
+                }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Close", tint = p.inkPrimary) }
             }
 
@@ -554,10 +567,57 @@ private fun SettingsFullDialog(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Appearance
+                // Bottom Navigation Bar Style (ALL 4 pill-shaped sliding docks!)
                 MatteCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(strings.themeLabel, style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
+                        Text("Bottom Navigation Style", style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
+                        NavBarStyle.entries.chunked(2).forEach { pair ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { style ->
+                                    val active = prefs.navBarStyle == style
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (active) p.accentContainer else p.surfaceElevated,
+                                        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) p.accentPrimary else p.borderHairline),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable { onSetNavBarStyle(style) }
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp)) {
+                                            Text(
+                                                text = style.label,
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = if (active) p.onAccentContainer else p.inkPrimary,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = style.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (active) p.onAccentContainer.copy(alpha = 0.78f) else p.inkSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Material You Color Theme
+                MatteCard {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Material You Palette", style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(M3ePaletteTheme.entries) { theme ->
+                                MatteChip(
+                                    label = theme.label,
+                                    selected = prefs.paletteTheme == theme,
+                                    onClick = { onSetPaletteTheme(theme) }
+                                )
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
                                 ThemeMode.SYSTEM to strings.themeSystem,

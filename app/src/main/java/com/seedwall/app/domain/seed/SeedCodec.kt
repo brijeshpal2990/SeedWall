@@ -155,22 +155,22 @@ object SeedCodec {
         val rng = DeterministicRandom(normalizedSeed * 31L + engine.ordinal * 997L + 17L)
         val paletteObj = SeedCatalog.palettes[rng.nextInt(SeedCatalog.palettes.size)]
         val palette = keepPalette ?: paletteObj.colors
-        val amoled = keepAmoled ?: (engine == EngineType.COSMO || (paletteObj.isDark && rng.nextBoolean(0.28f)))
+        val amoled = keepAmoled ?: (engine == EngineType.AMOLED_BEAM || engine == EngineType.COSMO || (paletteObj.isDark && rng.nextBoolean(0.28f)))
         val effectivePalette = if (amoled) {
             listOf("#000000") + palette.drop(1)
         } else {
             palette
         }
         val params = RenderParams(
-            scale = rng.nextFloat(0.85f, 2.0f),
-            density = rng.nextInt(8, 22),
-            layers = rng.nextInt(4, 9),
-            angle = rng.nextFloat(-35f, 35f),
-            complexity = rng.nextFloat(0.35f, 0.85f),
-            grain = rng.nextFloat(0.10f, 0.34f),
-            halftone = if (engine == EngineType.NOISE && rng.nextBoolean(0.45f)) rng.nextFloat(0.25f, 0.7f) else 0f,
-            paperTexture = rng.nextFloat(0.05f, 0.25f),
-            shadowDepth = rng.nextFloat(0.25f, 0.65f)
+            scale = rng.nextFloat(0.90f, 1.85f),
+            density = rng.nextInt(10, 20),
+            layers = rng.nextInt(4, 7),
+            angle = rng.nextFloat(-28f, 28f),
+            complexity = rng.nextFloat(0.38f, 0.80f),
+            grain = 0.0f,
+            halftone = if (engine == EngineType.NOISE && rng.nextBoolean(0.35f)) rng.nextFloat(0.20f, 0.55f) else 0f,
+            paperTexture = 0.0f,
+            shadowDepth = rng.nextFloat(0.14f, 0.34f)
         )
         val inkColor = if (amoled || paletteObj.isDark) "#F2EFEA" else "#161513"
         val textConfig = keepText ?: TextOverlayConfig(

@@ -76,7 +76,10 @@ class MainActivity : ComponentActivity() {
             val motion by viewModel.motionSettings.collectAsState()
             val strings = remember(prefs.languageCode) { Strings.forCode(prefs.languageCode) }
 
-            SeedWallTheme(themeMode = prefs.themeMode) {
+            SeedWallTheme(
+                themeMode = prefs.themeMode,
+                paletteTheme = prefs.paletteTheme
+            ) {
                 CompositionLocalProvider(LocalMotionSettings provides motion) {
                     SeedWallRoot(viewModel = viewModel, strings = strings)
                 }
@@ -140,6 +143,8 @@ private fun SeedWallRoot(
                             recipes = recipes,
                             strings = strings,
                             exportFormat = prefs.exportFormat,
+                            compactGrid = prefs.compactGrid,
+                            onToggleCompactGrid = { viewModel.setCompactGrid(!prefs.compactGrid) },
                             onOpenQrImport = {
                                 activeTab = MainTab.LIBRARY
                                 qrSignal++
@@ -148,7 +153,9 @@ private fun SeedWallRoot(
                                 viewModel.importPhotoForStudio(uri)
                                 activeTab = MainTab.STUDIO
                             },
-                            onGenerateMore = { viewModel.generateMoreDesigns(20) },
+                            onGenerateFiveFresh = { viewModel.generateMoreDesigns(5) },
+                            onMarkSeen = { viewModel.markRecipeSeen(it) },
+                            onMarkAllSeen = { viewModel.markAllSeen() },
                             onToggleTheme = {
                                 val next = when (prefs.themeMode) {
                                     ThemeMode.LIGHT -> ThemeMode.DARK
@@ -265,6 +272,8 @@ private fun SeedWallRoot(
                                 activeTab = MainTab.STUDIO
                             },
                             onSetTheme = { viewModel.setTheme(it) },
+                            onSetPaletteTheme = { viewModel.setPaletteTheme(it) },
+                            onSetNavBarStyle = { viewModel.setNavBarStyle(it) },
                             onSetLanguage = { viewModel.setLanguage(it) },
                             onSetBlurOverride = { en, accepted -> viewModel.setBlurOverride(en, accepted) },
                             onSetLaunchAnim = { viewModel.setLaunchAnim(it) },
@@ -282,6 +291,7 @@ private fun SeedWallRoot(
             CapsuleBottomNav(
                 activeTab = activeTab,
                 strings = strings,
+                style = prefs.navBarStyle,
                 onSelect = {
                     activeTab = it
                     viewModel.haptics.trigger(TactileEvent.CONFIRM_TICK)

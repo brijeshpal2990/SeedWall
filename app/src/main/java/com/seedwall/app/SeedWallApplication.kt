@@ -17,11 +17,13 @@ class SeedWallApplication : Application() {
         super.onCreate()
         appScope.launch {
             val dao = SeedWallDatabase.get(this@SeedWallApplication).dao()
-            // Cleanly upgrade from legacy 64 starters to new 120 starters (10 engines!) while keeping favorites
-            if (dao.getRecipeById("starter_120") == null) {
+            // Cleanly upgrade starters to v2.0 (22 engines, 0% default grain) while preserving all user favorites!
+            if (dao.getRecipeById("v2_starter_001") == null) {
                 dao.deleteUnfavoritedStarters()
             }
-            val starters = StarterRecipes.buildAll().map { r ->
+            val built = StarterRecipes.buildAll()
+            val starters = built.mapIndexed { idx, r ->
+                val ts = (built.size - idx).toLong()
                 RecipeEntity(
                     id = r.id,
                     seedCode = r.code,
@@ -30,8 +32,9 @@ class SeedWallApplication : Application() {
                     recipeJson = SeedCodec.toJson(r),
                     isFavorite = false,
                     isStarter = true,
-                    createdAt = 1L,
-                    lastUsedAt = 1L
+                    isUnseenNew = false,
+                    createdAt = ts,
+                    lastUsedAt = ts
                 )
             }
             dao.insertRecipesIgnore(starters)

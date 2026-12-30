@@ -32,6 +32,7 @@ data class RecipeEntity(
     val recipeJson: String,
     val isFavorite: Boolean = false,
     val isStarter: Boolean = false,
+    val isUnseenNew: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val lastUsedAt: Long = System.currentTimeMillis()
 )
@@ -96,7 +97,7 @@ data class SavedExportEntity(
 
 @Dao
 interface SeedWallDao {
-    @Query("SELECT * FROM recipes ORDER BY isFavorite DESC, isStarter ASC, id ASC")
+    @Query("SELECT * FROM recipes ORDER BY isUnseenNew DESC, isFavorite DESC, isStarter ASC, createdAt DESC")
     fun observeAllRecipes(): Flow<List<RecipeEntity>>
 
     @Query("SELECT * FROM recipes WHERE isFavorite = 1 ORDER BY lastUsedAt DESC")
@@ -125,6 +126,12 @@ interface SeedWallDao {
 
     @Query("UPDATE recipes SET isFavorite = :favorite, lastUsedAt = :now WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE recipes SET isUnseenNew = 0 WHERE id = :id")
+    suspend fun markRecipeSeen(id: String)
+
+    @Query("UPDATE recipes SET isUnseenNew = 0 WHERE isUnseenNew = 1")
+    suspend fun markAllSeen()
 
     @Query("DELETE FROM recipes WHERE id = :id AND isStarter = 0")
     suspend fun deleteCustomRecipe(id: String)
@@ -198,13 +205,19 @@ interface SeedWallDao {
         SeedHistoryEntity::class,
         SavedExportEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class SeedWallDatabase : RoomDatabase() {
     abstract fun dao(): SeedWallDao
 
     companion object {
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recipes ADD COLUMN isUnseenNew INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var instance: SeedWallDatabase? = null
 
@@ -214,7 +227,9 @@ abstract class SeedWallDatabase : RoomDatabase() {
                     context.applicationContext,
                     SeedWallDatabase::class.java,
                     "seedwall.db"
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build().also { instance = it }
             }
     }
 }

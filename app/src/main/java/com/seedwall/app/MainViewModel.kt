@@ -30,6 +30,8 @@ import com.seedwall.app.domain.model.ExportFormat
 import com.seedwall.app.domain.model.ExportSizePreset
 import com.seedwall.app.domain.model.HistorySource
 import com.seedwall.app.domain.model.LockState
+import com.seedwall.app.domain.model.M3ePaletteTheme
+import com.seedwall.app.domain.model.NavBarStyle
 import com.seedwall.app.domain.model.PhotoPreset
 import com.seedwall.app.domain.model.ThemeMode
 import com.seedwall.app.domain.model.WallpaperRecipe
@@ -103,7 +105,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     id = e.id,
                     title = e.title,
                     isFavorite = e.isFavorite,
-                    isStarter = e.isStarter
+                    isStarter = e.isStarter,
+                    isUnseenNew = e.isUnseenNew
                 )
             }
         }
@@ -415,16 +418,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun generateMoreDesigns(count: Int = 20) {
+    private var freshBatchOffset = 0
+
+    fun generateMoreDesigns(count: Int = 5) {
         viewModelScope.launch(Dispatchers.IO) {
             val baseTime = System.currentTimeMillis()
-            val engines = EngineType.entries
+            val pool = EngineType.v2Entries
+            val start = freshBatchOffset
+            freshBatchOffset = (freshBatchOffset + count) % pool.size
             val newEntities = (0 until count).map { i ->
-                val eng = engines[(i + (baseTime % engines.size).toInt()) % engines.size]
-                val seed = ((baseTime + i * 7919L) and 0x7FFFFFL) + 500L
+                // Spread step guarantees 5 completely distinct engines per batch (no twin color tweaks!)
+                val eng = pool[(start + i * 2 + (i / 2)) % pool.size]
+                val seed = ((baseTime + i * 7919L + eng.ordinal * 1301L) and 0x7FFFFFL) + 1200L
                 val rec = SeedCodec.recipeFromSeed(eng, seed).copy(
-                    id = "gen_${baseTime}_$i",
-                    isStarter = false
+                    id = "fresh_${baseTime}_$i",
+                    isStarter = false,
+                    isUnseenNew = true
                 )
                 RecipeEntity(
                     id = rec.id,
@@ -434,6 +443,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     recipeJson = SeedCodec.toJson(rec),
                     isFavorite = false,
                     isStarter = false,
+                    isUnseenNew = true,
                     createdAt = baseTime + i,
                     lastUsedAt = baseTime + i
                 )
@@ -441,7 +451,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             dao.insertRecipesIgnore(newEntities)
             withContext(Dispatchers.Main) {
                 haptics.trigger(TactileEvent.SETTLED_PULSE)
-                showToast("Generated $count fresh designs offline")
+                showToast("$count fresh designs added at top!")
+            }
+        }
+    }
+
+    fun markRecipeSeen(recipe: WallpaperRecipe) {
+        if (!recipe.isUnseenNew || recipe.id.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.markRecipeSeen(recipe.id)
+        }
+    }
+
+    fun markAllSeen() {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.markAllSeen()
+            withContext(Dispatchers.Main) {
+                haptics.trigger(TactileEvent.CONFIRM_TICK)
+                showToast("All marked as seen")
             }
         }
     }
@@ -616,6 +643,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Settings
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { prefsMgr.setTheme(mode); haptics.trigger(TactileEvent.CONFIRM_TICK) }
+    fun setPaletteTheme(palette: M3ePaletteTheme) = viewModelScope.launch { prefsMgr.setPaletteTheme(palette); haptics.trigger(TactileEvent.CONFIRM_TICK) }
+    fun setNavBarStyle(style: NavBarStyle) = viewModelScope.launch { prefsMgr.setNavBarStyle(style); haptics.trigger(TactileEvent.SETTLED_PULSE) }
+    fun setCompactGrid(compact: Boolean) = viewModelScope.launch { prefsMgr.setCompactGrid(compact); haptics.trigger(TactileEvent.SLIDER_DETENT) }
     fun setLanguage(code: String) = viewModelScope.launch { prefsMgr.setLanguage(code); haptics.trigger(TactileEvent.CONFIRM_TICK) }
     fun completeOnboarding() = viewModelScope.launch { prefsMgr.setOnboardingDone(true); haptics.trigger(TactileEvent.SETTLED_PULSE) }
     fun setLaunchAnim(enabled: Boolean) = viewModelScope.launch { prefsMgr.setLaunchAnim(enabled); haptics.trigger(TactileEvent.CONFIRM_TICK) }

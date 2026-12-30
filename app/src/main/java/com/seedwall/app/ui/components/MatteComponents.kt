@@ -66,9 +66,14 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -76,12 +81,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.seedwall.app.ToastMessage
+import com.seedwall.app.domain.model.NavBarStyle
 import com.seedwall.app.domain.model.WallpaperRecipe
 import com.seedwall.app.domain.render.ProceduralRenderer
 import com.seedwall.app.domain.seed.SeedCodec
 import com.seedwall.app.i18n.AppStrings
 import com.seedwall.app.motion.LocalMotionSettings
 import com.seedwall.app.ui.theme.LocalMattePalette
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -331,8 +339,8 @@ fun LiveStudioPreview(
                 ProceduralRenderer.renderBitmap(
                     context = context,
                     recipe = recipe,
-                    width = 220,
-                    height = 350,
+                    width = 360,
+                    height = 800,
                     includeClockSafeOverlay = includeClockSafeOverlay,
                     homeVariantSoften = homeVariantSoften,
                     draftMode = true
@@ -342,14 +350,14 @@ fun LiveStudioPreview(
         if (fast != null && !fast.isRecycled) {
             bitmap = fast
         }
-        delay(160)
+        delay(150)
         val crisp = withContext(RenderDispatchers.studio) {
             runCatching {
                 ProceduralRenderer.renderBitmap(
                     context = context,
                     recipe = recipe,
-                    width = 680,
-                    height = 1080,
+                    width = 1080,
+                    height = 2400,
                     includeClockSafeOverlay = includeClockSafeOverlay,
                     homeVariantSoften = homeVariantSoften,
                     draftMode = false
@@ -420,90 +428,277 @@ fun SeedWallLogoMark(modifier: Modifier = Modifier) {
 
 enum class MainTab { EXPLORE, STUDIO, AUTO, LIBRARY }
 
+private fun buildEdgeCutoutPath(w: Float, h: Float, cx: Float, dip: Float, flatHalf: Float, span: Float): Path {
+    val lStart = (cx - span).coerceAtLeast(0f)
+    val rEnd = (cx + span).coerceAtMost(w)
+    val lSpan = (cx - flatHalf - lStart).coerceAtLeast(1f)
+    val rSpan = (rEnd - (cx + flatHalf)).coerceAtLeast(1f)
+    return Path().apply {
+        moveTo(0f, 0f)
+        lineTo(lStart, 0f)
+        cubicTo(lStart + lSpan * 0.56f, 0f, lStart + lSpan * 0.48f, dip, cx - flatHalf, dip)
+        lineTo(cx + flatHalf, dip)
+        cubicTo(cx + flatHalf + rSpan * 0.52f, dip, cx + flatHalf + rSpan * 0.44f, 0f, rEnd, 0f)
+        lineTo(w, 0f)
+        lineTo(w, h)
+        lineTo(0f, h)
+        close()
+    }
+}
+
+private fun buildFloatingCutoutPath(w: Float, h: Float, cx: Float, r: Float, dip: Float, flatHalf: Float, span: Float): Path {
+    val safeC = cx.coerceIn(r + span + 2f, w - r - span - 2f)
+    val lStart = safeC - span
+    val rEnd = safeC + span
+    val lSpan = (safeC - flatHalf - lStart).coerceAtLeast(1f)
+    val rSpan = (rEnd - (safeC + flatHalf)).coerceAtLeast(1f)
+    return Path().apply {
+        moveTo(r, 0f)
+        lineTo(lStart, 0f)
+        cubicTo(lStart + lSpan * 0.56f, 0f, lStart + lSpan * 0.48f, dip, safeC - flatHalf, dip)
+        lineTo(safeC + flatHalf, dip)
+        cubicTo(safeC + flatHalf + rSpan * 0.52f, dip, safeC + flatHalf + rSpan * 0.44f, 0f, rEnd, 0f)
+        lineTo(w - r, 0f)
+        quadraticTo(w, 0f, w, r)
+        lineTo(w, h - r)
+        quadraticTo(w, h, w - r, h)
+        lineTo(r, h)
+        quadraticTo(0f, h, 0f, h - r)
+        lineTo(0f, r)
+        quadraticTo(0f, 0f, r, 0f)
+        close()
+    }
+}
+
 /**
- * Solid opaque bottom navigation bar with spring-animated sliding capsule active indicator.
- * ZERO frosted glass.
+ * All 4 Pill-Shaped (`CircleShape`) sliding tactile matte bottom navigation styles.
+ * Supports BOTH instant tap AND horizontal press-and-slide drag with zero corner pinch.
  */
 @Composable
 fun CapsuleBottomNav(
     activeTab: MainTab,
     strings: AppStrings,
     onSelect: (MainTab) -> Unit,
+    style: NavBarStyle = NavBarStyle.EDGE_CUTOUT,
     modifier: Modifier = Modifier
 ) {
     val p = LocalMattePalette.current
     val motion = LocalMotionSettings.current
+    val density = LocalDensity.current
     val items = listOf(
         Triple(MainTab.EXPLORE, strings.tabExplore, Icons.Rounded.Explore),
         Triple(MainTab.STUDIO, strings.tabStudio, Icons.Rounded.Palette),
         Triple(MainTab.AUTO, strings.tabAuto, Icons.Rounded.AutoAwesome),
         Triple(MainTab.LIBRARY, strings.tabLibrary, Icons.Rounded.Folder)
     )
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = p.surfaceCard,
-        tonalElevation = 0.dp,
-        shadowElevation = if (p.isDark) 0.dp else 4.dp
-    ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(p.borderHairline)
+    val targetIdx = items.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragPos by remember { mutableFloatStateOf(targetIdx.toFloat()) }
+    val animPos by animateFloatAsState(
+        targetValue = if (isDragging) dragPos else targetIdx.toFloat(),
+        animationSpec = motion.bouncySpring(),
+        label = "navSlidePos"
+    )
+    val visualPos = if (isDragging) dragPos else animPos
+    val nearestIdx = visualPos.roundToInt().coerceIn(0, 3)
+
+    val isCutout = style == NavBarStyle.EDGE_CUTOUT || style == NavBarStyle.FLOATING_CUTOUT
+    val isEdge = style == NavBarStyle.EDGE_CUTOUT
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (isEdge) Modifier.background(Color.Transparent)
+                else Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
             )
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                val tabW = maxWidth / 4f
-                val activeIndex = items.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
-                val pillOffset by animateDpAsState(
-                    targetValue = tabW * activeIndex,
-                    animationSpec = motion.bouncySpring(),
-                    label = "capsuleOffset"
-                )
-                // Sliding solid dark matte capsule behind active tab icon
-                Box(
+            .navigationBarsPadding()
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (isCutout) 82.dp else 64.dp)
+                .pointerInput(style) {
+                    val padPx = with(density) { (if (isEdge) 10.dp else if (style == NavBarStyle.FLOATING_CUTOUT) 22.dp else 6.dp).toPx() }
+                    detectHorizontalDragGestures(
+                        onDragStart = { off ->
+                            isDragging = true
+                            val slotW = (size.width - padPx * 2f).coerceAtLeast(1f) / 4f
+                            dragPos = (((off.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
+                            val next = items[dragPos.roundToInt().coerceIn(0, 3)].first
+                            if (next != activeTab) onSelect(next)
+                        },
+                        onDragEnd = {
+                            val snap = dragPos.roundToInt().coerceIn(0, 3)
+                            isDragging = false
+                            onSelect(items[snap].first)
+                        },
+                        onDragCancel = { isDragging = false },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val slotW = (size.width - padPx * 2f).coerceAtLeast(1f) / 4f
+                            dragPos = (((change.position.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
+                            val hover = items[dragPos.roundToInt().coerceIn(0, 3)].first
+                            if (hover != activeTab) onSelect(hover)
+                        }
+                    )
+                }
+        ) {
+            val totalW = maxWidth
+            if (isCutout) {
+                val padX = if (isEdge) 10.dp else 22.dp
+                val barH = if (isEdge) 68.dp else 66.dp
+                val slotW = (totalW - padX * 2f) / 4f
+                val cxDp = padX + slotW * (visualPos + 0.5f)
+                val pillW = if (isDragging) 64.dp else 58.dp
+
+                // Solid matte cutout track
+                Canvas(
                     modifier = Modifier
-                        .offset(x = pillOffset + (tabW - 60.dp) / 2f, y = 2.dp)
-                        .width(60.dp)
-                        .height(32.dp)
-                        .clip(CircleShape)
-                        .background(p.accentPrimary)
-                )
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    items.forEach { (tab, label, icon) ->
-                        val selected = tab == activeTab
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(barH)
+                ) {
+                    val dip = with(density) { 21.dp.toPx() }
+                    val flatHalf = with(density) { (if (isEdge) 18.dp else 16.dp).toPx() }
+                    val span = with(density) { (if (isEdge) 40.dp else 35.dp).toPx() }
+                    val cxPx = with(density) { cxDp.toPx() }
+                    val path = if (isEdge) {
+                        buildEdgeCutoutPath(size.width, size.height, cxPx, dip, flatHalf, span)
+                    } else {
+                        buildFloatingCutoutPath(size.width, size.height, cxPx, with(density) { 18.dp.toPx() }, dip, flatHalf, span)
+                    }
+                    drawPath(path, p.surfaceCard)
+                    drawPath(path, p.borderHairline, style = Stroke(width = with(density) { 1.dp.toPx() }))
+                }
+
+                // Floating Pill-shaped active icon thumb cradled smoothly in the cutout
+                Surface(
+                    shape = CircleShape,
+                    color = p.accentPrimary,
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(3.dp, p.bgCanvas),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = cxDp - pillW / 2f, y = if (isDragging) 0.dp else 3.dp)
+                        .width(pillW)
+                        .height(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = items[nearestIdx].third,
+                            contentDescription = items[nearestIdx].second,
+                            tint = p.onAccentPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Slots (tap or slide!)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(barH)
+                        .padding(horizontal = padX),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEachIndexed { idx, (tab, label, icon) ->
+                        val selected = idx == nearestIdx
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onSelect(tab) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Box(
-                                modifier = Modifier.height(36.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            if (!selected) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = label,
-                                    tint = if (selected) p.onAccentPrimary else p.inkSecondary,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = p.inkSecondary,
+                                    modifier = Modifier.size(19.dp)
                                 )
+                                Spacer(Modifier.height(2.dp))
+                            } else {
+                                Spacer(Modifier.height(17.dp))
                             }
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                                 ),
-                                color = if (selected) p.inkPrimary else p.inkSecondary,
+                                color = if (selected) p.accentPrimary else p.inkSecondary,
                                 maxLines = 1
                             )
+                        }
+                    }
+                }
+            } else {
+                // SLIDER_CAPSULE or ELASTIC_STRETCH (Pure Pill Track + Pill Thumb)
+                val isElastic = style == NavBarStyle.ELASTIC_STRETCH
+                val trackPad = if (isElastic) 6.dp else 4.dp
+                val slotW = (totalW - trackPad * 2f) / 4f
+                val frac = abs(visualPos - visualPos.roundToInt())
+                val thumbW = if (isElastic) (slotW - 4.dp + (frac * 28f).dp) else (slotW - 2.dp)
+                val thumbCenter = trackPad + slotW * (visualPos + 0.5f)
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (isElastic) p.surfaceCard else p.surfaceElevated,
+                    border = BorderStroke(if (isElastic) 1.5.dp else 1.dp, p.borderHairline),
+                    shadowElevation = if (p.isDark) 0.dp else 6.dp,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // Raised sliding pill thumb
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isElastic) p.accentContainer else p.accentPrimary,
+                            border = if (isElastic) BorderStroke(1.5.dp, p.accentPrimary) else null,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = thumbCenter - thumbW / 2f)
+                                .width(thumbW)
+                                .height(if (isElastic) 46.dp else 52.dp)
+                        ) {}
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = trackPad),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items.forEachIndexed { idx, (tab, label, icon) ->
+                                val selected = idx == nearestIdx
+                                val fg = when {
+                                    selected && isElastic -> p.onAccentContainer
+                                    selected -> p.onAccentPrimary
+                                    else -> p.inkSecondary
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 50.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onSelect(tab) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.5.sp,
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
+                                        ),
+                                        color = fg,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }

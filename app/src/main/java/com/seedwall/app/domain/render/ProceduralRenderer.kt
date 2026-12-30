@@ -5,16 +5,28 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import com.seedwall.app.domain.engines.AmoledBeamEngine
+import com.seedwall.app.domain.engines.ArchEngine
+import com.seedwall.app.domain.engines.AuroraEngine
+import com.seedwall.app.domain.engines.BokehGlowEngine
 import com.seedwall.app.domain.engines.BotanicEngine
 import com.seedwall.app.domain.engines.CosmoEngine
 import com.seedwall.app.domain.engines.FlowEngine
 import com.seedwall.app.domain.engines.GeoEngine
+import com.seedwall.app.domain.engines.MandalaEngine
+import com.seedwall.app.domain.engines.MarbleEngine
+import com.seedwall.app.domain.engines.MountainEngine
 import com.seedwall.app.domain.engines.NoiseEngine
+import com.seedwall.app.domain.engines.OrigamiEngine
+import com.seedwall.app.domain.engines.PaperLeavesEngine
 import com.seedwall.app.domain.engines.PrismEngine
 import com.seedwall.app.domain.engines.ProceduralEngine
+import com.seedwall.app.domain.engines.RibbonMeshEngine
 import com.seedwall.app.domain.engines.RippleEngine
+import com.seedwall.app.domain.engines.SplitHorizonEngine
 import com.seedwall.app.domain.engines.TerrainEngine
 import com.seedwall.app.domain.engines.TopoEngine
+import com.seedwall.app.domain.engines.VoronoiCrystalEngine
 import com.seedwall.app.domain.engines.WavesEngine
 import com.seedwall.app.domain.engines.parseColorSafe
 import com.seedwall.app.domain.model.EngineType
@@ -25,11 +37,23 @@ import com.seedwall.app.domain.modifiers.PhotoArtProcessor
 import com.seedwall.app.domain.modifiers.TextureDither
 
 /**
- * Central procedural renderer supporting all 10 engines, 6 Photo-to-Art styles,
- * ultra-fast draftMode for 60fps sliders & smooth grid scrolling, and crisp 4K export.
+ * Central procedural renderer supporting all 22 engines (12 brand-new v2.0 + 10 classic),
+ * 6 Photo-to-Art styles, ultra-fast draftMode for 60fps sliders, and crisp 4K export.
  */
 object ProceduralRenderer {
     private fun engineFor(type: EngineType): ProceduralEngine = when (type) {
+        EngineType.AURORA -> AuroraEngine
+        EngineType.MARBLE -> MarbleEngine
+        EngineType.ARCH -> ArchEngine
+        EngineType.ORIGAMI -> OrigamiEngine
+        EngineType.VORONOI -> VoronoiCrystalEngine
+        EngineType.MOUNTAIN -> MountainEngine
+        EngineType.MESH -> RibbonMeshEngine
+        EngineType.LEAVES -> PaperLeavesEngine
+        EngineType.BOKEH -> BokehGlowEngine
+        EngineType.HORIZON -> SplitHorizonEngine
+        EngineType.MANDALA -> MandalaEngine
+        EngineType.AMOLED_BEAM -> AmoledBeamEngine
         EngineType.TOPO -> TopoEngine
         EngineType.WAVES -> WavesEngine
         EngineType.FLOW -> FlowEngine

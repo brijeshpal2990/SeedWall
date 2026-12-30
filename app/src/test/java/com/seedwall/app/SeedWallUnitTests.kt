@@ -68,15 +68,17 @@ class SeedWallUnitTests {
     }
 
     @Test
-    fun starterRecipes_contains64RecipesAndAll6Engines() {
+    fun starterRecipes_containsV2RecipesAndAll22Engines() {
         val starters = StarterRecipes.buildAll()
-        assertEquals(120, starters.size)
+        assertEquals(88, starters.size)
         val enginesPresent = starters.map { it.engine }.toSet()
-        assertEquals(10, EngineType.entries.size)
+        assertEquals(22, EngineType.entries.size)
         assertEquals(EngineType.entries.toSet(), enginesPresent)
         assertEquals(20, SeedCatalog.palettes.size)
         assertEquals(12, SeedCatalog.fonts.count { !it.isHindi })
         assertEquals(12, SeedCatalog.fonts.count { it.isHindi })
+        assertEquals(4, com.seedwall.app.domain.model.NavBarStyle.entries.size)
+        assertTrue("Default grain must be 0%", starters.all { it.params.grain == 0f })
     }
 
     @Test
@@ -147,9 +149,9 @@ class SeedWallUnitTests {
             assertTrue("Invalid density in ${r.id}", r.params.density in 4..36)
             assertNotNull("JSON round-trip failed for ${r.id}", SeedCodec.fromJson(SeedCodec.toJson(r)))
         }
-        // First 10 hero cards must represent ALL 10 distinct engines!
-        assertEquals("starter_001", starters[0].id)
-        assertEquals(10, starters.take(10).map { it.engine }.toSet().size)
+        // First 12 hero cards must represent ALL 12 brand-new v2.0 engines!
+        assertEquals("v2_starter_001", starters[0].id)
+        assertEquals(12, starters.take(12).map { it.engine }.toSet().size)
     }
 
     @Test

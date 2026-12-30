@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -213,19 +214,24 @@ fun StudioScreen(
             }
         }
 
-        // Upper Live Interactive Wallpaper Canvas (~47% height — ZERO black flicker while dragging!)
+        // Upper Live Interactive Wallpaper Canvas (Real device aspect ratio ~9:20 — ZERO black flicker!)
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        val studioAspect = remember(cfg.screenWidthDp, cfg.screenHeightDp) {
+            (cfg.screenWidthDp.toFloat() / cfg.screenHeightDp.coerceAtLeast(1).toFloat()).coerceIn(0.44f, 0.56f)
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.47f)
-                .padding(horizontal = 16.dp),
+                .weight(0.48f)
+                .padding(horizontal = 16.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(20.dp))
-                    .border(1.dp, p.borderHairline, RoundedCornerShape(20.dp))
+                    .heightIn(min = 210.dp)
+                    .aspectRatio(studioAspect, matchHeightConstraintsFirst = true)
+                    .clip(RoundedCornerShape(22.dp))
+                    .border(1.5.dp, p.borderHairline, RoundedCornerShape(22.dp))
                     .pointerInput(Unit) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             if (zoom != 1f || kotlin.math.abs(pan.x) > 1.5f || kotlin.math.abs(pan.y) > 1.5f) {

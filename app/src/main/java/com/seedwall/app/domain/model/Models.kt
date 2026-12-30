@@ -1,6 +1,18 @@
 package com.seedwall.app.domain.model
 
 enum class EngineType(val prefix: String, val label: String) {
+    AURORA("AURO", "Aurora"),
+    MARBLE("MRBL", "Marble"),
+    ARCH("ARCH", "Arch"),
+    ORIGAMI("ORIG", "Origami"),
+    VORONOI("CRYS", "Crystal"),
+    MOUNTAIN("PEAK", "Peaks"),
+    MESH("MESH", "Mesh"),
+    LEAVES("LEAF", "Leaves"),
+    BOKEH("BOKH", "Bokeh"),
+    HORIZON("HRZN", "Horizon"),
+    MANDALA("MAND", "Mandala"),
+    AMOLED_BEAM("BEAM", "Beam"),
     TOPO("TOPO", "Topo"),
     WAVES("WAVE", "Waves"),
     FLOW("FLOW", "Flow"),
@@ -12,12 +24,32 @@ enum class EngineType(val prefix: String, val label: String) {
     BOTANIC("BOTN", "Botanic"),
     TERRAIN("TERR", "Terrain");
 
+    val isV2Showcase: Boolean get() = ordinal < 12
+
     companion object {
+        val v2Entries: List<EngineType> = entries.filter { it.isV2Showcase }
+
         fun fromPrefix(prefix: String): EngineType? = entries.firstOrNull {
             it.prefix.equals(prefix, ignoreCase = true) ||
                 it.name.equals(prefix, ignoreCase = true)
         }
     }
+}
+
+enum class NavBarStyle(val label: String, val subtitle: String) {
+    EDGE_CUTOUT("Edge Cut-Out", "Full-width · 0 pinch"),
+    FLOATING_CUTOUT("Floating Cut-Out", "Safe flat shoulders"),
+    SLIDER_CAPSULE("Slider Capsule", "Hardware pill track"),
+    ELASTIC_STRETCH("Elastic Stretch", "Morphs mid-slide")
+}
+
+enum class M3ePaletteTheme(val label: String) {
+    DYNAMIC("Dynamic"),
+    CLAY("Clay"),
+    SAGE("Sage"),
+    INDIGO("Indigo"),
+    PLUM("Plum"),
+    OCEAN("Ocean")
 }
 
 enum class DynamicMode(val label: String) {
@@ -92,10 +124,10 @@ data class RenderParams(
     val layers: Int = 6,
     val angle: Float = 18f,
     val complexity: Float = 0.58f,
-    val grain: Float = 0.22f,
+    val grain: Float = 0.0f,
     val halftone: Float = 0.0f,
-    val paperTexture: Float = 0.14f,
-    val shadowDepth: Float = 0.42f,
+    val paperTexture: Float = 0.0f,
+    val shadowDepth: Float = 0.24f,
     val panX: Float = 0f,
     val panY: Float = 0f,
     val zoom: Float = 1f
@@ -115,13 +147,13 @@ data class TextOverlayConfig(
 )
 
 data class WallpaperRecipe(
-    val version: Int = 1,
+    val version: Int = 2,
     val id: String = "",
     val title: String = "",
     val seed: Long = 223045L,
-    val code: String = "TOPO-84F2",
-    val engine: EngineType = EngineType.TOPO,
-    val palette: List<String> = listOf("#111110", "#1E1E1C", "#3A3834", "#6A655D", "#2D5E8C"),
+    val code: String = "AURO-84F2",
+    val engine: EngineType = EngineType.AURORA,
+    val palette: List<String> = listOf("#0B1020", "#1B3B6F", "#2EC4B6", "#A8F9FF", "#EEF8FF"),
     val amoledBlack: Boolean = false,
     val params: RenderParams = RenderParams(),
     val text: TextOverlayConfig = TextOverlayConfig(),
@@ -130,7 +162,8 @@ data class WallpaperRecipe(
     val photoPath: String? = null,
     val clockSafe: Boolean = true,
     val isFavorite: Boolean = false,
-    val isStarter: Boolean = false
+    val isStarter: Boolean = false,
+    val isUnseenNew: Boolean = false
 )
 
 data class LockState(

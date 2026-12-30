@@ -12,6 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.seedwall.app.domain.model.AutoMode
 import com.seedwall.app.domain.model.AutoPool
 import com.seedwall.app.domain.model.ExportFormat
+import com.seedwall.app.domain.model.M3ePaletteTheme
+import com.seedwall.app.domain.model.NavBarStyle
 import com.seedwall.app.domain.model.ThemeMode
 import com.seedwall.app.domain.model.WallpaperTarget
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,9 @@ private val Context.seedWallPrefs: DataStore<Preferences> by preferencesDataStor
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val paletteTheme: M3ePaletteTheme = M3ePaletteTheme.CLAY,
+    val navBarStyle: NavBarStyle = NavBarStyle.EDGE_CUTOUT,
+    val compactGrid: Boolean = false,
     val languageCode: String = "en",
     val onboardingDone: Boolean = false,
     val launchAnimEnabled: Boolean = true,
@@ -47,6 +52,9 @@ data class UserPreferences(
 class PreferencesManager(private val context: Context) {
     private object Keys {
         val THEME = stringPreferencesKey("theme_mode")
+        val PALETTE_THEME = stringPreferencesKey("palette_theme")
+        val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
+        val COMPACT_GRID = booleanPreferencesKey("compact_grid")
         val LANG = stringPreferencesKey("language_code")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val LAUNCH_ANIM = booleanPreferencesKey("launch_anim_enabled")
@@ -72,6 +80,9 @@ class PreferencesManager(private val context: Context) {
     val prefsFlow: Flow<UserPreferences> = context.seedWallPrefs.data.map { p ->
         UserPreferences(
             themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
+            paletteTheme = runCatching { M3ePaletteTheme.valueOf(p[Keys.PALETTE_THEME] ?: "CLAY") }.getOrDefault(M3ePaletteTheme.CLAY),
+            navBarStyle = runCatching { NavBarStyle.valueOf(p[Keys.NAV_BAR_STYLE] ?: "EDGE_CUTOUT") }.getOrDefault(NavBarStyle.EDGE_CUTOUT),
+            compactGrid = p[Keys.COMPACT_GRID] ?: false,
             languageCode = p[Keys.LANG] ?: "en",
             onboardingDone = p[Keys.ONBOARDING] ?: false,
             launchAnimEnabled = p[Keys.LAUNCH_ANIM] ?: true,
@@ -97,6 +108,9 @@ class PreferencesManager(private val context: Context) {
     suspend fun getSnapshot(): UserPreferences = prefsFlow.first()
 
     suspend fun setTheme(mode: ThemeMode) = context.seedWallPrefs.edit { it[Keys.THEME] = mode.name }
+    suspend fun setPaletteTheme(palette: M3ePaletteTheme) = context.seedWallPrefs.edit { it[Keys.PALETTE_THEME] = palette.name }
+    suspend fun setNavBarStyle(style: NavBarStyle) = context.seedWallPrefs.edit { it[Keys.NAV_BAR_STYLE] = style.name }
+    suspend fun setCompactGrid(compact: Boolean) = context.seedWallPrefs.edit { it[Keys.COMPACT_GRID] = compact }
     suspend fun setLanguage(code: String) = context.seedWallPrefs.edit { it[Keys.LANG] = code }
     suspend fun setOnboardingDone(done: Boolean) = context.seedWallPrefs.edit { it[Keys.ONBOARDING] = done }
     suspend fun setLaunchAnim(enabled: Boolean) = context.seedWallPrefs.edit { it[Keys.LAUNCH_ANIM] = enabled }
