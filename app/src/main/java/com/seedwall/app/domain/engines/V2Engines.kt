@@ -46,7 +46,7 @@ object AuroraEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, c[0], if (recipe.amoledBlack) Color.BLACK else lerpColor(c[0], c[1], 0.9f))
 
-        val bands = recipe.params.layers.coerceIn(3, 7)
+        val bands = recipe.params.layers.coerceIn(2, 12)
         for (b in 0 until bands) {
             val baseY = h * (0.20f + b * (0.58f / bands) + (rng.nextFloat() - 0.5f) * 0.06f)
             val amp = h * (0.055f + 0.045f * recipe.params.complexity)
@@ -100,7 +100,7 @@ object MarbleEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, c[0], c[1])
 
-        val pools = (recipe.params.density.coerceIn(8, 22) * 0.85f).toInt().coerceAtLeast(8)
+        val pools = recipe.params.density.coerceIn(4, 28)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (i in 0 until pools) {
             val cx = rng.nextFloat() * w
@@ -124,7 +124,7 @@ object MarbleEngine : ProceduralEngine {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
         }
-        val veins = recipe.params.layers.coerceIn(4, 8)
+        val veins = recipe.params.layers.coerceIn(2, 12)
         for (k in 0 until veins) {
             val y0 = h * (0.12f + k * (0.76f / veins))
             val path = Path().apply {
@@ -153,7 +153,7 @@ object ArchEngine : ProceduralEngine {
         val skyBot = if (recipe.amoledBlack) c[1] else lerpColor(c[3], c[4], 0.55f)
         fillBgGradient(canvas, w, h, skyTop, skyBot)
 
-        val layers = recipe.params.layers.coerceIn(3, 6)
+        val layers = recipe.params.layers.coerceIn(2, 12)
         val cx = w * (0.5f + recipe.params.panX * 0.14f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -221,8 +221,8 @@ object OrigamiEngine : ProceduralEngine {
         val rng = DeterministicRandom(recipe.seed * 37L + 13L)
         val w = width.toFloat()
         val h = height.toFloat()
-        val cols = (3 + (recipe.params.density / 6)).coerceIn(3, 6)
-        val rows = (cols * 2).coerceIn(6, 12)
+        val cols = (2 + (recipe.params.density / 4)).coerceIn(2, 9)
+        val rows = (cols * 2).coerceIn(4, 18)
         val cellW = w / cols
         val cellH = h / rows
 
@@ -279,7 +279,7 @@ object VoronoiCrystalEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, c[0], c[1])
 
-        val facets = recipe.params.density.coerceIn(10, 22)
+        val facets = recipe.params.density.coerceIn(4, 30)
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -338,7 +338,7 @@ object MountainEngine : ProceduralEngine {
         canvas.drawRect(0f, 0f, w, h, halo)
         canvas.drawCircle(sunX, sunY, sunR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c[4] })
 
-        val layers = recipe.params.layers.coerceIn(4, 7)
+        val layers = recipe.params.layers.coerceIn(2, 12)
         val path = Path()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (layer in 0 until layers) {
@@ -378,7 +378,7 @@ object RibbonMeshEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, if (recipe.amoledBlack) Color.BLACK else Color.rgb(7, 9, 15), c[0])
 
-        val lineCount = (14 + recipe.params.density / 2).coerceIn(14, 28)
+        val lineCount = (6 + recipe.params.density).coerceIn(6, 36)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -414,7 +414,7 @@ object PaperLeavesEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, c[0], c[1])
 
-        val count = (6 + recipe.params.layers).coerceIn(8, 13)
+        val count = (4 + recipe.params.layers * 2).coerceIn(6, 28)
         val leafPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         val veinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -458,7 +458,7 @@ object BokehGlowEngine : ProceduralEngine {
         val h = height.toFloat()
         fillBgGradient(canvas, w, h, if (recipe.amoledBlack) Color.BLACK else c[0], c[1])
 
-        val orbs = (12 + recipe.params.density / 2).coerceIn(12, 26)
+        val orbs = (6 + recipe.params.density).coerceIn(6, 34)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (i in 0 until orbs) {
             val x = rng.nextFloat() * w
@@ -534,7 +534,7 @@ object MandalaEngine : ProceduralEngine {
         val cx = w / 2f
         val cy = h * 0.54f
         val petals = (8 + rng.nextInt(4) * 2).coerceIn(8, 16)
-        val rings = recipe.params.layers.coerceIn(3, 5)
+        val rings = recipe.params.layers.coerceIn(2, 12)
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = max(1.2f, w / 420f)

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
@@ -83,11 +86,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.seedwall.app.domain.engines.parseColorSafe
 import com.seedwall.app.domain.model.DynamicMode
+import com.seedwall.app.domain.model.EngineCategory
 import com.seedwall.app.domain.model.EngineType
 import com.seedwall.app.domain.model.ExportFormat
 import com.seedwall.app.domain.model.ExportSizePreset
 import com.seedwall.app.domain.model.LockState
 import com.seedwall.app.domain.model.PhotoPreset
+import com.seedwall.app.domain.model.RenderParams
 import com.seedwall.app.domain.model.SeedWallFont
 import com.seedwall.app.domain.model.TextAlignMode
 import com.seedwall.app.domain.model.WallpaperRecipe
@@ -133,6 +138,7 @@ fun StudioScreen(
     val clipboard = LocalClipboardManager.current
 
     var panelTab by remember { mutableStateOf(StudioPanelTab.ENGINE) }
+    var engineCategory by remember { mutableStateOf(EngineCategory.ALL) }
     var showClock by remember { mutableStateOf(false) }
     var previewHomeVariant by remember { mutableStateOf(false) }
     var showFontPicker by remember { mutableStateOf(false) }
@@ -150,6 +156,7 @@ fun StudioScreen(
             .fillMaxSize()
             .background(p.bgCanvas)
             .statusBarsPadding()
+            .imePadding()
     ) {
         // Compact Studio Header
         Row(
@@ -369,8 +376,22 @@ fun StudioScreen(
                                     }
                                 }
                             }
+                            // Category filter so browsing all 65 engines is effortless!
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(EngineCategory.entries) { cat ->
+                                    MatteChip(
+                                        label = if (cat == EngineCategory.ALL) "All (${EngineType.entries.size})" else cat.label,
+                                        selected = engineCategory == cat,
+                                        onClick = { engineCategory = cat }
+                                    )
+                                }
+                            }
+                            val visibleEngines = remember(engineCategory) {
+                                if (engineCategory == EngineCategory.ALL) EngineType.entries
+                                else EngineType.entries.filter { it.category == engineCategory }
+                            }
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(EngineType.entries) { eng ->
+                                items(visibleEngines) { eng ->
                                     MatteChip(
                                         label = eng.label,
                                         selected = recipe.engine == eng,
@@ -394,38 +415,50 @@ fun StudioScreen(
                                     }
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MatteChip(
-                                    label = strings.lockPattern,
-                                    selected = lockState.lockPattern,
-                                    leadingIcon = if (lockState.lockPattern) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                    onClick = onToggleLockPattern
-                                )
-                                MatteChip(
-                                    label = strings.lockPalette,
-                                    selected = lockState.lockPalette,
-                                    leadingIcon = if (lockState.lockPalette) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                    onClick = onToggleLockPalette
-                                )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item {
+                                    MatteChip(
+                                        label = strings.lockPattern,
+                                        selected = lockState.lockPattern,
+                                        leadingIcon = if (lockState.lockPattern) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                        onClick = onToggleLockPattern
+                                    )
+                                }
+                                item {
+                                    MatteChip(
+                                        label = strings.lockPalette,
+                                        selected = lockState.lockPalette,
+                                        leadingIcon = if (lockState.lockPalette) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                        onClick = onToggleLockPalette
+                                    )
+                                }
+                                item {
+                                    MatteChip(
+                                        label = "Reset",
+                                        selected = false,
+                                        leadingIcon = Icons.Rounded.RestartAlt,
+                                        onClick = { onUpdateRecipe { it.copy(params = RenderParams()) } }
+                                    )
+                                }
                             }
                             MatteSliderRow(
                                 label = strings.scale,
                                 value = recipe.params.scale,
-                                valueRange = 0.6f..2.4f,
-                                formattedValue = "%.2f".format(recipe.params.scale),
+                                valueRange = 0.5f..2.6f,
+                                formattedValue = "%.2f×".format(recipe.params.scale),
                                 onValueChange = { v -> onUpdateRecipeLive { it.copy(params = it.params.copy(scale = v)) } }
                             )
                             MatteSliderRow(
                                 label = strings.layers,
                                 value = recipe.params.layers.toFloat(),
-                                valueRange = 4f..10f,
+                                valueRange = 2f..12f,
                                 formattedValue = "${recipe.params.layers}",
                                 onValueChange = { v -> onUpdateRecipeLive { it.copy(params = it.params.copy(layers = v.toInt())) } }
                             )
                             MatteSliderRow(
                                 label = strings.density,
                                 value = recipe.params.density.toFloat(),
-                                valueRange = 6f..28f,
+                                valueRange = 4f..28f,
                                 formattedValue = "${recipe.params.density}",
                                 onValueChange = { v -> onUpdateRecipeLive { it.copy(params = it.params.copy(density = v.toInt())) } }
                             )
@@ -439,9 +472,16 @@ fun StudioScreen(
                             MatteSliderRow(
                                 label = strings.complexity,
                                 value = recipe.params.complexity,
-                                valueRange = 0.2f..1.0f,
+                                valueRange = 0.15f..1.0f,
                                 formattedValue = "${(recipe.params.complexity * 100).toInt()}%",
                                 onValueChange = { v -> onUpdateRecipeLive { it.copy(params = it.params.copy(complexity = v)) } }
+                            )
+                            MatteSliderRow(
+                                label = "Zoom",
+                                value = recipe.params.zoom,
+                                valueRange = 0.85f..2.2f,
+                                formattedValue = "%.2f×".format(recipe.params.zoom),
+                                onValueChange = { v -> onUpdateRecipeLive { it.copy(params = it.params.copy(zoom = v)) } }
                             )
                         }
 
@@ -715,7 +755,8 @@ fun StudioScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(104.dp))
+                    Spacer(Modifier.navigationBarsPadding())
                 }
             }
         }
@@ -864,7 +905,7 @@ private fun ExportAndShareDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
             shape = RoundedCornerShape(24.dp),
             color = p.surfaceCard,
             border = BorderStroke(1.dp, p.borderHairline)

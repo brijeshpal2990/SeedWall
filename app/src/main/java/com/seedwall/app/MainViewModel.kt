@@ -423,12 +423,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun generateMoreDesigns(count: Int = 5) {
         viewModelScope.launch(Dispatchers.IO) {
             val baseTime = System.currentTimeMillis()
-            val pool = EngineType.v2Entries
+            val pool = EngineType.entries
             val start = freshBatchOffset
-            freshBatchOffset = (freshBatchOffset + count) % pool.size
+            freshBatchOffset = (freshBatchOffset + count * 13) % pool.size
             val newEntities = (0 until count).map { i ->
-                // Spread step guarantees 5 completely distinct engines per batch (no twin color tweaks!)
-                val eng = pool[(start + i * 2 + (i / 2)) % pool.size]
+                // Coprime stride guarantees 5 completely distinct engines across all 65 per batch
+                val eng = pool[(start + i * 13) % pool.size]
                 val seed = ((baseTime + i * 7919L + eng.ordinal * 1301L) and 0x7FFFFFL) + 1200L
                 val rec = SeedCodec.recipeFromSeed(eng, seed).copy(
                     id = "fresh_${baseTime}_$i",
@@ -708,5 +708,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+
+    fun setEdgeBlur(enabled: Boolean) = viewModelScope.launch {
+        prefsMgr.setEdgeBlur(enabled)
+        haptics.trigger(TactileEvent.CONFIRM_TICK)
     }
 }

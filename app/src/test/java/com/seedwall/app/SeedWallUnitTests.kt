@@ -8,7 +8,10 @@ import com.seedwall.app.data.db.RecipeEntity
 import com.seedwall.app.data.prefs.UserPreferences
 import com.seedwall.app.data.recipes.StarterRecipes
 import com.seedwall.app.domain.astro.AstroMath
+import com.seedwall.app.domain.model.EngineCategory
 import com.seedwall.app.domain.model.EngineType
+import com.seedwall.app.domain.model.NavBarStyle
+import com.seedwall.app.domain.render.ProceduralRenderer
 import com.seedwall.app.domain.seed.DeterministicRandom
 import com.seedwall.app.domain.seed.SeedCatalog
 import com.seedwall.app.domain.seed.SeedCodec
@@ -18,6 +21,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -33,7 +37,22 @@ class SeedWallUnitTests {
     }
 
     @Test
-    fun seedCode_roundTripMatchesEngineAndSeed() {
+    fun engineCatalog_has65UniqueEnginesWithUniquePrefixes() {
+        assertEquals(65, EngineType.entries.size)
+        val prefixes = EngineType.entries.map { it.prefix.uppercase() }
+        assertEquals("Duplicate engine prefix found!", prefixes.size, prefixes.toSet().size)
+        // Every engine must resolve cleanly in ProceduralRenderer
+        for (engine in EngineType.entries) {
+            assertNotNull("Missing renderer for $engine", ProceduralRenderer.engineFor(engine))
+        }
+        // Every category except ALL must contain engines
+        for (cat in EngineCategory.entries.filter { it != EngineCategory.ALL }) {
+            assertTrue("Category $cat has no engines", EngineType.entries.any { it.category == cat })
+        }
+    }
+
+    @Test
+    fun seedCode_roundTripMatchesAll65EnginesAndSeed() {
         for (engine in EngineType.entries) {
             val code = SeedCodec.encodeSeedCode(engine, 12345L)
             val decoded = SeedCodec.decodeSeedCode(code)
@@ -68,17 +87,28 @@ class SeedWallUnitTests {
     }
 
     @Test
-    fun starterRecipes_containsV2RecipesAndAll22Engines() {
+    fun starterRecipes_contains325PlusTemplatesAcrossAll65Engines() {
         val starters = StarterRecipes.buildAll()
-        assertEquals(88, starters.size)
+        assertTrue("Expected >= 325 starters, got ${starters.size}", starters.size >= 325)
         val enginesPresent = starters.map { it.engine }.toSet()
-        assertEquals(22, EngineType.entries.size)
         assertEquals(EngineType.entries.toSet(), enginesPresent)
         assertEquals(20, SeedCatalog.palettes.size)
         assertEquals(12, SeedCatalog.fonts.count { !it.isHindi })
         assertEquals(12, SeedCatalog.fonts.count { it.isHindi })
-        assertEquals(4, com.seedwall.app.domain.model.NavBarStyle.entries.size)
+        assertEquals(4, NavBarStyle.entries.size)
         assertTrue("Default grain must be 0%", starters.all { it.params.grain == 0f })
+        assertTrue("Default paperTexture must be 0%", starters.all { it.params.paperTexture == 0f })
+        assertEquals("v3_mega_001", starters.first().id)
+    }
+
+    @Test
+    fun manifest_declaresZeroInternetPermission() {
+        val manifest = File("src/main/AndroidManifest.xml")
+        if (manifest.exists()) {
+            val txt = manifest.readText()
+            assertFalse("INTERNET permission must NOT exist!", txt.contains("android.permission.INTERNET"))
+            assertFalse("ACCESS_NETWORK_STATE must NOT exist!", txt.contains("android.permission.ACCESS_NETWORK_STATE"))
+        }
     }
 
     @Test
@@ -127,7 +157,6 @@ class SeedWallUnitTests {
         assertEquals("hi", bundle.languageCode)
         assertEquals(4, bundle.autoIntervalHours)
 
-        // Corrupt JSON should fail gracefully
         assertTrue(BackupManager.parseAndValidate("{broken json").let { it is BackupParseResult.Error })
         assertTrue(BackupManager.parseAndValidate("""{"format":"wrong","schemaVersion":1}""").let { it is BackupParseResult.Error })
     }
@@ -145,28 +174,26 @@ class SeedWallUnitTests {
                 assertTrue("Invalid hex $c in ${r.id}", hexRegex.matches(c))
             }
             assertTrue("Invalid scale in ${r.id}", r.params.scale in 0.4f..3.0f)
-            assertTrue("Invalid layers in ${r.id}", r.params.layers in 3..12)
+            assertTrue("Invalid layers in ${r.id}", r.params.layers in 2..12)
             assertTrue("Invalid density in ${r.id}", r.params.density in 4..36)
             assertNotNull("JSON round-trip failed for ${r.id}", SeedCodec.fromJson(SeedCodec.toJson(r)))
         }
-        // First 12 hero cards must represent ALL 12 brand-new v2.0 engines!
-        assertEquals("v2_starter_001", starters[0].id)
-        assertEquals(12, starters.take(12).map { it.engine }.toSet().size)
+        assertEquals(16, starters.take(16).map { it.engine }.toSet().size)
     }
 
     @Test
-    fun seedCodec_concurrentStressAcrossAllEngines() {
+    fun seedCodec_concurrentStressAcrossAll65Engines() {
         val errors = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
-        val threads = (1..6).map { tIdx ->
+        val threads = (1..8).map { tIdx ->
             Thread {
                 try {
-                    val engine = EngineType.entries[tIdx % EngineType.entries.size]
-                    for (i in 1..60) {
-                        val rec = SeedCodec.recipeFromSeed(engine, tIdx * 1000L + i)
+                    for (engIdx in EngineType.entries.indices) {
+                        val engine = EngineType.entries[engIdx]
+                        val rec = SeedCodec.recipeFromSeed(engine, tIdx * 1000L + engIdx)
                         val json = SeedCodec.toJson(rec)
                         val back = SeedCodec.fromJson(json)
                         if (back == null || back.engine != engine) {
-                            throw AssertionError("Mismatch for $engine #$i")
+                            throw AssertionError("Mismatch for $engine thread $tIdx")
                         }
                     }
                 } catch (e: Throwable) {
@@ -177,5 +204,13 @@ class SeedWallUnitTests {
         threads.forEach { it.start() }
         threads.forEach { it.join() }
         assertTrue("Concurrent errors: $errors", errors.isEmpty())
+    }
+
+    @Test
+    fun navBarStyle_handlesLegacyValuesSafely() {
+        assertEquals(NavBarStyle.EDGE_CUTOUT, NavBarStyle.fromStored("FLOATING_CUTOUT"))
+        assertEquals(NavBarStyle.RAISED_HILL, NavBarStyle.fromStored("RAISED_HILL"))
+        assertEquals(NavBarStyle.SQUIRCLE_RAIL, NavBarStyle.fromStored("SQUIRCLE_RAIL"))
+        assertEquals(NavBarStyle.SPLIT_ORB, NavBarStyle.fromStored("SPLIT_ORB"))
     }
 }

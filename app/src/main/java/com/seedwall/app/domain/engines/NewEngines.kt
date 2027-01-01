@@ -41,7 +41,7 @@ object RippleEngine : ProceduralEngine {
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        val centers = p.layers.coerceIn(1, 5)
+        val centers = p.layers.coerceIn(1, 10)
         val ringCount = (p.density * 1.4f).toInt().coerceIn(8, 36)
         val strokeScale = max(1f, width / 1080f)
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -95,7 +95,7 @@ object PrismEngine : ProceduralEngine {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bg)
 
         // Sweeping diagonal light shafts
-        val beamCount = p.layers.coerceIn(3, 10)
+        val beamCount = p.layers.coerceIn(2, 12)
         val tiltRad = Math.toRadians((p.angle + rng.nextFloat(-20f, 20f)).toDouble())
         val dx = (sin(tiltRad) * height * 0.9f).toFloat()
         val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -196,7 +196,7 @@ object BotanicEngine : ProceduralEngine {
         canvas.drawCircle(width * rng.nextFloat(0.32f, 0.68f), archTop + discR * 1.1f, discR, discPaint)
 
         // Graceful botanical stems & symmetrical leaves
-        val stemCount = p.layers.coerceIn(2, 6)
+        val stemCount = p.layers.coerceIn(2, 12)
         val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -322,7 +322,7 @@ object TerrainEngine : ProceduralEngine {
         canvas.drawCircle(sunX, sunY, sunR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.last() })
 
         // Back mountain ridges
-        val total = p.layers.coerceIn(4, 9)
+        val total = p.layers.coerceIn(2, 12)
         val split = if (recipe.text.enabled && recipe.text.depthBehind) max(2, total / 2) else total
         val startY = height * 0.50f
         val spanY = height * 0.42f
@@ -352,7 +352,7 @@ object TerrainEngine : ProceduralEngine {
         if (!recipe.text.enabled || !recipe.text.depthBehind) return
         val colors = paletteOf(recipe)
         val p = recipe.params
-        val total = p.layers.coerceIn(4, 9)
+        val total = p.layers.coerceIn(2, 12)
         val split = max(2, total / 2)
         val startY = height * 0.50f
         val spanY = height * 0.42f

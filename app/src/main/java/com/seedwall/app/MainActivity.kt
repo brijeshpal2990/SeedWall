@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import com.seedwall.app.ui.components.globalModalBlur
 import com.seedwall.app.ui.explore.ExploreScreen
 import com.seedwall.app.ui.launch.LaunchGlideOverlay
 import com.seedwall.app.ui.library.LibraryScreen
+import com.seedwall.app.ui.library.SettingsFullDialog
 import com.seedwall.app.ui.studio.StudioScreen
 import com.seedwall.app.ui.theme.LocalMattePalette
 import com.seedwall.app.ui.theme.SeedWallTheme
@@ -117,26 +119,29 @@ private fun SeedWallRoot(
     var activeTab by remember { mutableStateOf(MainTab.EXPLORE) }
     var showLaunch by remember { mutableStateOf(prefs.launchAnimEnabled) }
     var overlayOpen by remember { mutableStateOf(false) }
+    var showGlobalSettings by remember { mutableStateOf(false) }
     var qrSignal by remember { mutableIntStateOf(0) }
+
+    val anyBlurOverlay = !prefs.onboardingDone || showGlobalSettings
 
     Box(modifier = Modifier.fillMaxSize().background(p.bgCanvas)) {
         AnimatedVisibility(
             visible = !showLaunch,
             enter = fadeIn(androidx.compose.animation.core.tween(260))
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .globalModalBlur(overlayOpen || !prefs.onboardingDone)
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .globalModalBlur(anyBlurOverlay)
+            ) {
                 AnimatedContent(
                     targetState = activeTab,
                     transitionSpec = {
-                        (fadeIn(motion.bouncySpring()) + scaleIn(motion.bouncySpring(), initialScale = 0.97f))
+                        (fadeIn(motion.bouncySpring()) + scaleIn(motion.bouncySpring(), initialScale = 0.98f))
                             .togetherWith(fadeOut(motion.quickTickSpring()))
                     },
-                    label = "tabTransition"
+                    label = "tabTransition",
+                    modifier = Modifier.fillMaxSize()
                 ) { tab ->
                     when (tab) {
                         MainTab.EXPLORE -> ExploreScreen(
@@ -144,6 +149,8 @@ private fun SeedWallRoot(
                             strings = strings,
                             exportFormat = prefs.exportFormat,
                             compactGrid = prefs.compactGrid,
+                            edgeBlurEnabled = prefs.edgeBlurEnabled,
+                            onOpenSettings = { showGlobalSettings = true },
                             onToggleCompactGrid = { viewModel.setCompactGrid(!prefs.compactGrid) },
                             onOpenQrImport = {
                                 activeTab = MainTab.LIBRARY
@@ -282,41 +289,72 @@ private fun SeedWallRoot(
                             onSetExportFormat = { viewModel.setExportFormat(it) },
                             onExportBackup = { viewModel.exportBackupJson() },
                             onRestoreBackupUri = { viewModel.restoreBackupFromUri(it, strings.backupSuccess, strings.backupInvalid) },
-                            onOverlayChanged = { overlayOpen = it }
+                            onOverlayChanged = { overlayOpen = it },
+                            onSetEdgeBlur = { viewModel.setEdgeBlur(it) },
+                            onOpenSettings = { showGlobalSettings = true }
                         )
                     }
                 }
-            }
 
-            CapsuleBottomNav(
-                activeTab = activeTab,
-                strings = strings,
-                style = prefs.navBarStyle,
-                onSelect = {
-                    activeTab = it
-                    viewModel.haptics.trigger(TactileEvent.CONFIRM_TICK)
+                // Floating A / B / C / H Bottom Navigation Bar
+                if (!overlayOpen && !showGlobalSettings) {
+                    CapsuleBottomNav(
+                        activeTab = activeTab,
+                        strings = strings,
+                        style = prefs.navBarStyle,
+                        onSelect = {
+                            activeTab = it
+                            overlayOpen = false
+                            viewModel.haptics.trigger(TactileEvent.CONFIRM_TICK)
+                        },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
                 }
-            )
-        }
+            }
         }
 
-        // Global Undo Toast positioned neatly above the bottom nav bar
+        // Global Undo Toast positioned neatly above the bottom nav bar & system bar
         UndoToastHost(
             message = toast,
             onDismiss = { viewModel.dismissToast() },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 90.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 92.dp)
         )
 
-        // First-launch instant-value matte welcome modal (after Launch Glide!)
+        // Global Settings Dialog — accessible from Explore header Gear OR Library tab!
+        if (showGlobalSettings) {
+            SettingsFullDialog(
+                prefs = prefs,
+                motionSettings = motion,
+                capabilities = viewModel.capabilities,
+                strings = strings,
+                onSetTheme = { viewModel.setTheme(it) },
+                onSetPaletteTheme = { viewModel.setPaletteTheme(it) },
+                onSetNavBarStyle = { viewModel.setNavBarStyle(it) },
+                onSetLanguage = { viewModel.setLanguage(it) },
+                onSetBlurOverride = { en, accepted -> viewModel.setBlurOverride(en, accepted) },
+                onSetLaunchAnim = { viewModel.setLaunchAnim(it) },
+                onSetHaptics = { viewModel.setHaptics(it) },
+                onSetSounds = { viewModel.setSounds(it) },
+                onSetExportFormat = { viewModel.setExportFormat(it) },
+                onExportBackup = { viewModel.exportBackupJson() },
+                onRestoreBackupUri = { viewModel.restoreBackupFromUri(it, strings.backupSuccess, strings.backupInvalid) },
+                onSetEdgeBlur = { viewModel.setEdgeBlur(it) },
+                onDismiss = { showGlobalSettings = false }
+            )
+        }
+
+        // First-launch instant-value matte welcome modal
         if (!prefs.onboardingDone && !showLaunch) {
             Dialog(onDismissRequest = { viewModel.completeOnboarding() }) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = p.surfaceCard,
                     border = BorderStroke(1.dp, p.borderHairline),
-                    shadowElevation = 8.dp
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.navigationBarsPadding()
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),

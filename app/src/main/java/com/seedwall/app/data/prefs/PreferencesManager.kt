@@ -46,7 +46,8 @@ data class UserPreferences(
     val autoNextRunAt: Long = 0L,
     val autoPreviousRecipeJson: String? = null,
     val activeRecipeJson: String? = null,
-    val oemLockBlockedDetected: Boolean = false
+    val oemLockBlockedDetected: Boolean = false,
+    val edgeBlurEnabled: Boolean = true
 )
 
 class PreferencesManager(private val context: Context) {
@@ -75,13 +76,14 @@ class PreferencesManager(private val context: Context) {
         val AUTO_PREV_RECIPE = stringPreferencesKey("auto_previous_recipe_json")
         val ACTIVE_RECIPE = stringPreferencesKey("active_recipe_json")
         val OEM_LOCK_BLOCKED = booleanPreferencesKey("oem_lock_blocked_detected")
+        val EDGE_BLUR = booleanPreferencesKey("edge_blur_enabled")
     }
 
     val prefsFlow: Flow<UserPreferences> = context.seedWallPrefs.data.map { p ->
         UserPreferences(
             themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
             paletteTheme = runCatching { M3ePaletteTheme.valueOf(p[Keys.PALETTE_THEME] ?: "CLAY") }.getOrDefault(M3ePaletteTheme.CLAY),
-            navBarStyle = runCatching { NavBarStyle.valueOf(p[Keys.NAV_BAR_STYLE] ?: "EDGE_CUTOUT") }.getOrDefault(NavBarStyle.EDGE_CUTOUT),
+            navBarStyle = NavBarStyle.fromStored(p[Keys.NAV_BAR_STYLE]),
             compactGrid = p[Keys.COMPACT_GRID] ?: false,
             languageCode = p[Keys.LANG] ?: "en",
             onboardingDone = p[Keys.ONBOARDING] ?: false,
@@ -101,7 +103,8 @@ class PreferencesManager(private val context: Context) {
             autoNextRunAt = p[Keys.AUTO_NEXT_RUN] ?: 0L,
             autoPreviousRecipeJson = p[Keys.AUTO_PREV_RECIPE]?.takeIf { it.isNotBlank() },
             activeRecipeJson = p[Keys.ACTIVE_RECIPE]?.takeIf { it.isNotBlank() },
-            oemLockBlockedDetected = p[Keys.OEM_LOCK_BLOCKED] ?: false
+            oemLockBlockedDetected = p[Keys.OEM_LOCK_BLOCKED] ?: false,
+            edgeBlurEnabled = p[Keys.EDGE_BLUR] ?: true
         )
     }
 
@@ -117,6 +120,7 @@ class PreferencesManager(private val context: Context) {
     suspend fun setHaptics(enabled: Boolean) = context.seedWallPrefs.edit { it[Keys.HAPTICS] = enabled }
     suspend fun setSounds(enabled: Boolean) = context.seedWallPrefs.edit { it[Keys.SOUNDS] = enabled }
     suspend fun setExportFormat(fmt: ExportFormat) = context.seedWallPrefs.edit { it[Keys.EXPORT_FORMAT] = fmt.name }
+    suspend fun setEdgeBlur(enabled: Boolean) = context.seedWallPrefs.edit { it[Keys.EDGE_BLUR] = enabled }
 
     suspend fun setBlurOverride(enabled: Boolean, warningAccepted: Boolean = false) = context.seedWallPrefs.edit {
         it[Keys.BLUR_OVERRIDE_SET] = true

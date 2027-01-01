@@ -403,42 +403,208 @@ fun LiveStudioPreview(
 fun SeedWallLogoMark(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val s = size.minDimension / 108f
-        fun scaledDrop(topY: Float, halfW: Float, botY: Float, cx: Float = 54f): Path = Path().apply {
-            moveTo(cx * s, topY * s)
-            cubicTo((cx + halfW * 0.44f) * s, (topY + 10f) * s, (cx + halfW) * s, (botY - 36f) * s, (cx + halfW) * s, (botY - 22f) * s)
-            cubicTo((cx + halfW) * s, (botY - 9.5f) * s, (cx + halfW * 0.55f) * s, botY * s, cx * s, botY * s)
-            cubicTo((cx - halfW * 0.55f) * s, botY * s, (cx - halfW) * s, (botY - 9.5f) * s, (cx - halfW) * s, (botY - 22f) * s)
-            cubicTo((cx - halfW) * s, (botY - 36f) * s, (cx - halfW * 0.44f) * s, (topY + 10f) * s, cx * s, topY * s)
+        val outerR = 24f * s
+        val innerR = 17f * s
+
+        // Outer luminous gradient frame
+        drawRoundRect(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFF5EEAD4), Color(0xFF38BDF8), Color(0xFF818CF8)),
+                start = androidx.compose.ui.geometry.Offset(14f * s, 14f * s),
+                end = androidx.compose.ui.geometry.Offset(94f * s, 94f * s)
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(14f * s, 14f * s),
+            size = androidx.compose.ui.geometry.Size(80f * s, 80f * s),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerR, outerR)
+        )
+        // Inner dark canvas
+        drawRoundRect(
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                colors = listOf(Color(0xFF0E172A), Color(0xFF13334C), Color(0xFF1E4E5F)),
+                startY = 21f * s,
+                endY = 87f * s
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(21f * s, 21f * s),
+            size = androidx.compose.ui.geometry.Size(66f * s, 66f * s),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(innerR, innerR)
+        )
+        // Star glint
+        drawCircle(
+            color = Color(0xFFE0F2FE),
+            radius = 2.6f * s,
+            center = androidx.compose.ui.geometry.Offset(38f * s, 35f * s)
+        )
+        // Rising coral-amber sun orb
+        drawCircle(
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                colors = listOf(Color(0xFFFFF3C4), Color(0xFFFDBA74), Color(0xFFFB7185)),
+                startY = 31f * s,
+                endY = 53f * s
+            ),
+            radius = 10.5f * s,
+            center = androidx.compose.ui.geometry.Offset(65f * s, 42f * s)
+        )
+        // Far ridge peak
+        val farPeak = Path().apply {
+            moveTo(21f * s, 71f * s)
+            lineTo(46f * s, 49f * s)
+            lineTo(66f * s, 67f * s)
+            lineTo(87f * s, 56f * s)
+            lineTo(87f * s, 74f * s)
+            lineTo(74f * s, 87f * s)
+            lineTo(34f * s, 87f * s)
+            lineTo(21f * s, 74f * s)
             close()
         }
-
-        drawPath(scaledDrop(12f, 34f, 96f), Color(0xFF161513))
-        drawPath(scaledDrop(20f, 27.5f, 89f), Color(0xFFF4F2EE))
-        drawPath(scaledDrop(28f, 21.5f, 82f), Color(0xFFD8D3C8))
-        drawPath(scaledDrop(35f, 16.5f, 76f), Color(0xFFF4F2EE))
-        drawPath(scaledDrop(42f, 11.5f, 70f), Color(0xFF6A655D))
-        drawPath(scaledDrop(49f, 7.2f, 65f), Color(0xFFF4F2EE))
-        drawCircle(
-            color = Color(0xFF2D5E8C),
-            radius = 4.6f * s,
-            center = androidx.compose.ui.geometry.Offset(54f * s, 57f * s)
-        )
+        drawPath(farPeak, Color(0xFF2DD4BF))
+        // Near dark ridge peak
+        val nearPeak = Path().apply {
+            moveTo(21f * s, 75f * s)
+            lineTo(37f * s, 61f * s)
+            lineTo(54f * s, 74f * s)
+            lineTo(71f * s, 59f * s)
+            lineTo(87f * s, 71f * s)
+            lineTo(87f * s, 75f * s)
+            lineTo(75f * s, 87f * s)
+            lineTo(33f * s, 87f * s)
+            lineTo(21f * s, 75f * s)
+            close()
+        }
+        drawPath(nearPeak, Color(0xFF0F172A))
     }
 }
 
 enum class MainTab { EXPLORE, STUDIO, AUTO, LIBRARY }
 
-private fun buildEdgeCutoutPath(w: Float, h: Float, cx: Float, dip: Float, flatHalf: Float, span: Float): Path {
-    val lStart = (cx - span).coerceAtLeast(0f)
-    val rEnd = (cx + span).coerceAtMost(w)
-    val lSpan = (cx - flatHalf - lStart).coerceAtLeast(1f)
-    val rSpan = (rEnd - (cx + flatHalf)).coerceAtLeast(1f)
+/**
+ * Silky 6-stop cubic-eased translucent fade backdrop for Top & Bottom edges.
+ * Keeps the entire middle viewport 100% sharp with zero grain or harsh cutoff line.
+ */
+@Composable
+fun EdgeFadeBackdrop(
+    isTop: Boolean,
+    enabled: Boolean,
+    height: Dp,
+    modifier: Modifier = Modifier
+) {
+    val p = LocalMattePalette.current
+    val base = p.bgCanvas
+    val stops = if (enabled) {
+        if (isTop) {
+            arrayOf(
+                0.00f to base.copy(alpha = 0.94f),
+                0.24f to base.copy(alpha = 0.78f),
+                0.48f to base.copy(alpha = 0.50f),
+                0.70f to base.copy(alpha = 0.22f),
+                0.88f to base.copy(alpha = 0.06f),
+                1.00f to base.copy(alpha = 0.00f)
+            )
+        } else {
+            arrayOf(
+                0.00f to base.copy(alpha = 0.00f),
+                0.18f to base.copy(alpha = 0.07f),
+                0.40f to base.copy(alpha = 0.26f),
+                0.64f to base.copy(alpha = 0.56f),
+                0.84f to base.copy(alpha = 0.82f),
+                1.00f to base.copy(alpha = 0.95f)
+            )
+        }
+    } else {
+        if (isTop) {
+            arrayOf(
+                0.00f to base,
+                0.68f to base,
+                1.00f to base.copy(alpha = 0f)
+            )
+        } else {
+            arrayOf(
+                0.00f to base.copy(alpha = 0f),
+                0.35f to base,
+                1.00f to base
+            )
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(colorStops = stops))
+    )
+}
+
+/**
+ * Computes exact tangent-continuous concentric circular cutout metrics so
+ * Tab 0 and Tab 3 ALWAYS stay 100% mirror-symmetric with zero clamping/pinch.
+ */
+private data class CutoutMetrics(
+    val barH: Float,
+    val btnR: Float,
+    val cradleR: Float,
+    val shoulderR: Float,
+    val cy: Float,
+    val dx: Float,
+    val tx: Float,
+    val ty: Float,
+    val padX: Float,
+    val slotW: Float
+)
+
+private fun computeCutoutMetrics(widthPx: Float, density: Float): CutoutMetrics {
+    val barH = 62f * density
+    val btnR = 23f * density
+    val gap = 6f * density
+    val rc = btnR + gap
+    val sr = 12f * density
+    val cy = 2f * density
+    val dy = sr - cy
+    val dx = kotlin.math.sqrt(((rc + sr) * (rc + sr) - dy * dy).coerceAtLeast(1f))
+    val k = sr / (rc + sr)
+    val tx = dx * (1f - k)
+    val ty = sr - dy * (1f - k)
+    val minCenter = maxOf(dx + 2f * density, widthPx / 8f)
+    val padX = ((4f * minCenter - widthPx / 2f) / 3f).coerceIn(0f, widthPx * 0.14f)
+    val slotW = ((widthPx - padX * 2f) / 4f).coerceAtLeast(1f)
+    return CutoutMetrics(barH, btnR, rc, sr, cy, dx, tx, ty, padX, slotW)
+}
+
+private fun buildExactConcentricCutoutPath(w: Float, h: Float, cx: Float, m: CutoutMetrics): Path {
+    val c = cx.coerceIn(m.dx + 1f, (w - m.dx - 1f).coerceAtLeast(m.dx + 1f))
+    val sr = m.shoulderR
+    val rc = m.cradleR
+    // Shoulder circle centered at (c - dx, sr) curving smoothly from flat top into cradle center (c, cy)
+    val leftShoulderAngleStart = -90f
+    val leftTouchDeg = Math.toDegrees(kotlin.math.atan2(((m.ty - sr)).toDouble(), ((c - m.tx) - (c - m.dx)).toDouble())).toFloat()
+    val leftSweep = (leftTouchDeg - leftShoulderAngleStart).let { if (it < 0f) it + 360f else it }
+
+    val cradleStartDeg = Math.toDegrees(kotlin.math.atan2((m.ty - m.cy).toDouble(), (-m.tx).toDouble())).toFloat()
+    val cradleEndDeg = Math.toDegrees(kotlin.math.atan2((m.ty - m.cy).toDouble(), (m.tx).toDouble())).toFloat()
+    val cradleSweep = cradleEndDeg - cradleStartDeg // negative => counterclockwise through bottom!
+
+    val rightTouchDeg = Math.toDegrees(kotlin.math.atan2((m.ty - sr).toDouble(), ((c + m.tx) - (c + m.dx)).toDouble())).toFloat()
+    val rightSweep = (270f - rightTouchDeg).let { if (it < 0f) it + 360f else it }
+
     return Path().apply {
         moveTo(0f, 0f)
-        lineTo(lStart, 0f)
-        cubicTo(lStart + lSpan * 0.56f, 0f, lStart + lSpan * 0.48f, dip, cx - flatHalf, dip)
-        lineTo(cx + flatHalf, dip)
-        cubicTo(cx + flatHalf + rSpan * 0.52f, dip, cx + flatHalf + rSpan * 0.44f, 0f, rEnd, 0f)
+        lineTo(c - m.dx, 0f)
+        arcTo(
+            rect = androidx.compose.ui.geometry.Rect(c - m.dx - sr, 0f, c - m.dx + sr, sr * 2f),
+            startAngleDegrees = leftShoulderAngleStart,
+            sweepAngleDegrees = leftSweep,
+            forceMoveTo = false
+        )
+        arcTo(
+            rect = androidx.compose.ui.geometry.Rect(c - rc, m.cy - rc, c + rc, m.cy + rc),
+            startAngleDegrees = cradleStartDeg,
+            sweepAngleDegrees = cradleSweep,
+            forceMoveTo = false
+        )
+        arcTo(
+            rect = androidx.compose.ui.geometry.Rect(c + m.dx - sr, 0f, c + m.dx + sr, sr * 2f),
+            startAngleDegrees = rightTouchDeg,
+            sweepAngleDegrees = rightSweep,
+            forceMoveTo = false
+        )
         lineTo(w, 0f)
         lineTo(w, h)
         lineTo(0f, h)
@@ -446,33 +612,33 @@ private fun buildEdgeCutoutPath(w: Float, h: Float, cx: Float, dip: Float, flatH
     }
 }
 
-private fun buildFloatingCutoutPath(w: Float, h: Float, cx: Float, r: Float, dip: Float, flatHalf: Float, span: Float): Path {
-    val safeC = cx.coerceIn(r + span + 2f, w - r - span - 2f)
-    val lStart = safeC - span
-    val rEnd = safeC + span
-    val lSpan = (safeC - flatHalf - lStart).coerceAtLeast(1f)
-    val rSpan = (rEnd - (safeC + flatHalf)).coerceAtLeast(1f)
+private fun buildRaisedHillPath(w: Float, h: Float, cx: Float, rise: Float, halfSpan: Float): Path {
+    val c = cx.coerceIn(halfSpan + 1f, (w - halfSpan - 1f).coerceAtLeast(halfSpan + 1f))
+    val baseTop = rise + 6f
+    val crestY = 6f
     return Path().apply {
-        moveTo(r, 0f)
-        lineTo(lStart, 0f)
-        cubicTo(lStart + lSpan * 0.56f, 0f, lStart + lSpan * 0.48f, dip, safeC - flatHalf, dip)
-        lineTo(safeC + flatHalf, dip)
-        cubicTo(safeC + flatHalf + rSpan * 0.52f, dip, safeC + flatHalf + rSpan * 0.44f, 0f, rEnd, 0f)
-        lineTo(w - r, 0f)
-        quadraticTo(w, 0f, w, r)
-        lineTo(w, h - r)
-        quadraticTo(w, h, w - r, h)
-        lineTo(r, h)
-        quadraticTo(0f, h, 0f, h - r)
-        lineTo(0f, r)
-        quadraticTo(0f, 0f, r, 0f)
+        moveTo(0f, baseTop)
+        lineTo(c - halfSpan, baseTop)
+        cubicTo(
+            c - halfSpan * 0.52f, baseTop,
+            c - halfSpan * 0.44f, crestY,
+            c, crestY
+        )
+        cubicTo(
+            c + halfSpan * 0.44f, crestY,
+            c + halfSpan * 0.52f, baseTop,
+            c + halfSpan, baseTop
+        )
+        lineTo(w, baseTop)
+        lineTo(w, h)
+        lineTo(0f, h)
         close()
     }
 }
 
 /**
- * All 4 Pill-Shaped (`CircleShape`) sliding tactile matte bottom navigation styles.
- * Supports BOTH instant tap AND horizontal press-and-slide drag with zero corner pinch.
+ * The 4 user-selected SeedWall v3.0 navigation bars (A, B, C, H).
+ * Keyed safely on style & activeTab to eliminate any startup/switch jump glitch.
  */
 @Composable
 fun CapsuleBottomNav(
@@ -488,12 +654,15 @@ fun CapsuleBottomNav(
     val items = listOf(
         Triple(MainTab.EXPLORE, strings.tabExplore, Icons.Rounded.Explore),
         Triple(MainTab.STUDIO, strings.tabStudio, Icons.Rounded.Palette),
-        Triple(MainTab.AUTO, strings.tabAuto, Icons.Rounded.AutoAwesome),
-        Triple(MainTab.LIBRARY, strings.tabLibrary, Icons.Rounded.Folder)
+        Triple(MainTab.LIBRARY, strings.tabLibrary, Icons.Rounded.Folder),
+        Triple(MainTab.AUTO, strings.tabAuto, Icons.Rounded.AutoAwesome)
     )
     val targetIdx = items.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
-    var isDragging by remember { mutableStateOf(false) }
-    var dragPos by remember { mutableFloatStateOf(targetIdx.toFloat()) }
+    var isDragging by remember(style) { mutableStateOf(false) }
+    var dragPos by remember(style) { mutableFloatStateOf(targetIdx.toFloat()) }
+    LaunchedEffect(targetIdx, style) {
+        if (!isDragging) dragPos = targetIdx.toFloat()
+    }
     val animPos by animateFloatAsState(
         targetValue = if (isDragging) dragPos else targetIdx.toFloat(),
         animationSpec = motion.bouncySpring(),
@@ -502,186 +671,63 @@ fun CapsuleBottomNav(
     val visualPos = if (isDragging) dragPos else animPos
     val nearestIdx = visualPos.roundToInt().coerceIn(0, 3)
 
-    val isCutout = style == NavBarStyle.EDGE_CUTOUT || style == NavBarStyle.FLOATING_CUTOUT
-    val isEdge = style == NavBarStyle.EDGE_CUTOUT
+    val containerHeight = when (style) {
+        NavBarStyle.EDGE_CUTOUT -> 84.dp
+        NavBarStyle.RAISED_HILL -> 92.dp
+        NavBarStyle.SQUIRCLE_RAIL -> 80.dp
+        NavBarStyle.SPLIT_ORB -> 68.dp
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (isEdge) Modifier.background(Color.Transparent)
-                else Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-            )
             .navigationBarsPadding()
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(if (isCutout) 82.dp else 64.dp)
-                .pointerInput(style) {
-                    val padPx = with(density) { (if (isEdge) 10.dp else if (style == NavBarStyle.FLOATING_CUTOUT) 22.dp else 6.dp).toPx() }
-                    detectHorizontalDragGestures(
-                        onDragStart = { off ->
-                            isDragging = true
-                            val slotW = (size.width - padPx * 2f).coerceAtLeast(1f) / 4f
-                            dragPos = (((off.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
-                            val next = items[dragPos.roundToInt().coerceIn(0, 3)].first
-                            if (next != activeTab) onSelect(next)
-                        },
-                        onDragEnd = {
-                            val snap = dragPos.roundToInt().coerceIn(0, 3)
-                            isDragging = false
-                            onSelect(items[snap].first)
-                        },
-                        onDragCancel = { isDragging = false },
-                        onHorizontalDrag = { change, _ ->
-                            change.consume()
-                            val slotW = (size.width - padPx * 2f).coerceAtLeast(1f) / 4f
-                            dragPos = (((change.position.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
-                            val hover = items[dragPos.roundToInt().coerceIn(0, 3)].first
-                            if (hover != activeTab) onSelect(hover)
-                        }
-                    )
-                }
-        ) {
-            val totalW = maxWidth
-            if (isCutout) {
-                val padX = if (isEdge) 10.dp else 22.dp
-                val barH = if (isEdge) 68.dp else 66.dp
-                val slotW = (totalW - padX * 2f) / 4f
-                val cxDp = padX + slotW * (visualPos + 0.5f)
-                val pillW = if (isDragging) 64.dp else 58.dp
-
-                // Solid matte cutout track
-                Canvas(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(barH)
-                ) {
-                    val dip = with(density) { 21.dp.toPx() }
-                    val flatHalf = with(density) { (if (isEdge) 18.dp else 16.dp).toPx() }
-                    val span = with(density) { (if (isEdge) 40.dp else 35.dp).toPx() }
-                    val cxPx = with(density) { cxDp.toPx() }
-                    val path = if (isEdge) {
-                        buildEdgeCutoutPath(size.width, size.height, cxPx, dip, flatHalf, span)
-                    } else {
-                        buildFloatingCutoutPath(size.width, size.height, cxPx, with(density) { 18.dp.toPx() }, dip, flatHalf, span)
-                    }
-                    drawPath(path, p.surfaceCard)
-                    drawPath(path, p.borderHairline, style = Stroke(width = with(density) { 1.dp.toPx() }))
-                }
-
-                // Floating Pill-shaped active icon thumb cradled smoothly in the cutout
+        if (style == NavBarStyle.SPLIT_ORB) {
+            // H. Split Twin Dock: 3 core tabs inside sliding matte pill + detached Auto orb
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .height(56.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(
                     shape = CircleShape,
-                    color = p.accentPrimary,
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(3.dp, p.bgCanvas),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset(x = cxDp - pillW / 2f, y = if (isDragging) 0.dp else 3.dp)
-                        .width(pillW)
-                        .height(38.dp)
+                    color = p.surfaceCard,
+                    border = BorderStroke(1.dp, p.borderHairline),
+                    shadowElevation = if (p.isDark) 0.dp else 8.dp,
+                    modifier = Modifier.weight(1f).fillMaxSize()
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = items[nearestIdx].third,
-                            contentDescription = items[nearestIdx].second,
-                            tint = p.onAccentPrimary,
-                            modifier = Modifier.size(20.dp)
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize().padding(5.dp)
+                    ) {
+                        val slotW = maxWidth / 3f
+                        val showLeft = targetIdx < 3
+                        val leftIdx by animateFloatAsState(
+                            targetValue = targetIdx.coerceAtMost(2).toFloat(),
+                            animationSpec = motion.bouncySpring(),
+                            label = "splitCap"
                         )
-                    }
-                }
-
-                // Slots (tap or slide!)
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(barH)
-                        .padding(horizontal = padX),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items.forEachIndexed { idx, (tab, label, icon) ->
-                        val selected = idx == nearestIdx
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 52.dp)
-                                .clickable { onSelect(tab) },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            if (!selected) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = p.inkSecondary,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Spacer(Modifier.height(2.dp))
-                            } else {
-                                Spacer(Modifier.height(17.dp))
-                            }
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
-                                ),
-                                color = if (selected) p.accentPrimary else p.inkSecondary,
-                                maxLines = 1
+                        if (showLeft) {
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = slotW * leftIdx)
+                                    .width(slotW)
+                                    .height(46.dp)
+                                    .clip(CircleShape)
+                                    .background(p.accentPrimary)
                             )
                         }
-                    }
-                }
-            } else {
-                // SLIDER_CAPSULE or ELASTIC_STRETCH (Pure Pill Track + Pill Thumb)
-                val isElastic = style == NavBarStyle.ELASTIC_STRETCH
-                val trackPad = if (isElastic) 6.dp else 4.dp
-                val slotW = (totalW - trackPad * 2f) / 4f
-                val frac = abs(visualPos - visualPos.roundToInt())
-                val thumbW = if (isElastic) (slotW - 4.dp + (frac * 28f).dp) else (slotW - 2.dp)
-                val thumbCenter = trackPad + slotW * (visualPos + 0.5f)
-
-                Surface(
-                    shape = CircleShape,
-                    color = if (isElastic) p.surfaceCard else p.surfaceElevated,
-                    border = BorderStroke(if (isElastic) 1.5.dp else 1.dp, p.borderHairline),
-                    shadowElevation = if (p.isDark) 0.dp else 6.dp,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // Raised sliding pill thumb
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isElastic) p.accentContainer else p.accentPrimary,
-                            border = if (isElastic) BorderStroke(1.5.dp, p.accentPrimary) else null,
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .offset(x = thumbCenter - thumbW / 2f)
-                                .width(thumbW)
-                                .height(if (isElastic) 46.dp else 52.dp)
-                        ) {}
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = trackPad),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            items.forEachIndexed { idx, (tab, label, icon) ->
-                                val selected = idx == nearestIdx
-                                val fg = when {
-                                    selected && isElastic -> p.onAccentContainer
-                                    selected -> p.onAccentPrimary
-                                    else -> p.inkSecondary
-                                }
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            items.take(3).forEachIndexed { idx, (tab, label, icon) ->
+                                val selected = showLeft && idx == targetIdx
+                                val fg = if (selected) p.onAccentPrimary else p.inkSecondary
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .heightIn(min = 50.dp)
+                                        .fillMaxSize()
                                         .clip(CircleShape)
                                         .clickable { onSelect(tab) },
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -700,6 +746,283 @@ fun CapsuleBottomNav(
                                 }
                             }
                         }
+                    }
+                }
+
+                // Detached Auto / Settings circular orb
+                val autoSelected = activeTab == MainTab.AUTO
+                Surface(
+                    shape = CircleShape,
+                    color = if (autoSelected) p.accentPrimary else p.surfaceCard,
+                    border = BorderStroke(1.2.dp, if (autoSelected) p.accentPrimary else p.borderHairline),
+                    shadowElevation = if (p.isDark) 0.dp else 8.dp,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .clickable { onSelect(MainTab.AUTO) }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = strings.tabAuto,
+                            tint = if (autoSelected) p.onAccentPrimary else p.inkPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        } else {
+            // A (EDGE_CUTOUT), B (RAISED_HILL), C (SQUIRCLE_RAIL) — all support tap + drag-to-slide!
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(containerHeight)
+                    .pointerInput(style) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { off ->
+                                isDragging = true
+                                val d = density.density
+                                val (padPx, slotW) = when (style) {
+                                    NavBarStyle.EDGE_CUTOUT -> {
+                                        val m = computeCutoutMetrics(size.width.toFloat(), d)
+                                        m.padX to m.slotW
+                                    }
+                                    NavBarStyle.RAISED_HILL -> {
+                                        val half = 42f * d
+                                        val minC = maxOf(half + 2f * d, size.width / 8f)
+                                        val pX = ((4f * minC - size.width / 2f) / 3f).coerceIn(0f, size.width * 0.14f)
+                                        pX to ((size.width - pX * 2f) / 4f).coerceAtLeast(1f)
+                                    }
+                                    else -> {
+                                        val pX = 14f * d
+                                        pX to ((size.width - pX * 2f) / 4f).coerceAtLeast(1f)
+                                    }
+                                }
+                                dragPos = (((off.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
+                                val next = items[dragPos.roundToInt().coerceIn(0, 3)].first
+                                if (next != activeTab) onSelect(next)
+                            },
+                            onDragEnd = {
+                                val snap = dragPos.roundToInt().coerceIn(0, 3)
+                                isDragging = false
+                                onSelect(items[snap].first)
+                            },
+                            onDragCancel = { isDragging = false },
+                            onHorizontalDrag = { change, _ ->
+                                change.consume()
+                                val d = density.density
+                                val (padPx, slotW) = when (style) {
+                                    NavBarStyle.EDGE_CUTOUT -> {
+                                        val m = computeCutoutMetrics(size.width.toFloat(), d)
+                                        m.padX to m.slotW
+                                    }
+                                    NavBarStyle.RAISED_HILL -> {
+                                        val half = 42f * d
+                                        val minC = maxOf(half + 2f * d, size.width / 8f)
+                                        val pX = ((4f * minC - size.width / 2f) / 3f).coerceIn(0f, size.width * 0.14f)
+                                        pX to ((size.width - pX * 2f) / 4f).coerceAtLeast(1f)
+                                    }
+                                    else -> {
+                                        val pX = 14f * d
+                                        pX to ((size.width - pX * 2f) / 4f).coerceAtLeast(1f)
+                                    }
+                                }
+                                dragPos = (((change.position.x - padPx) / slotW) - 0.5f).coerceIn(0f, 3f)
+                                val hover = items[dragPos.roundToInt().coerceIn(0, 3)].first
+                                if (hover != activeTab) onSelect(hover)
+                            }
+                        )
+                    }
+            ) {
+                val widthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+                val d = density.density
+
+                when (style) {
+                    NavBarStyle.EDGE_CUTOUT -> {
+                        val m = computeCutoutMetrics(widthPx, d)
+                        val cxPx = m.padX + m.slotW * (visualPos + 0.5f)
+                        val cxDp = with(density) { cxPx.toDp() }
+                        val padXDp = with(density) { m.padX.toDp() }
+                        val barHDp = with(density) { m.barH.toDp() }
+                        val btnRDp = if (isDragging) 25.dp else 23.dp
+                        val topYDp = (containerHeight - barHDp) + 2.dp - btnRDp - (if (isDragging) 3.dp else 0.dp)
+
+                        Canvas(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHDp)
+                        ) {
+                            val path = buildExactConcentricCutoutPath(size.width, size.height, cxPx, m)
+                            drawPath(path, p.surfaceCard)
+                            drawPath(path, p.borderHairline, style = Stroke(width = 1.2f * d))
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = p.accentPrimary,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = cxDp - btnRDp, y = topYDp)
+                                .size(btnRDp * 2f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(items[nearestIdx].third, contentDescription = items[nearestIdx].second, tint = p.onAccentPrimary, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHDp).padding(horizontal = padXDp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items.forEachIndexed { idx, (tab, label, icon) ->
+                                val selected = idx == nearestIdx
+                                Column(
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).clickable { onSelect(tab) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    if (!selected) {
+                                        Icon(icon, contentDescription = label, tint = p.inkSecondary, modifier = Modifier.size(19.dp))
+                                        Spacer(Modifier.height(2.dp))
+                                    } else {
+                                        Spacer(Modifier.height(18.dp))
+                                    }
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                        color = if (selected) p.accentPrimary else p.inkSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    NavBarStyle.RAISED_HILL -> {
+                        val risePx = 24f * d
+                        val halfSpanPx = 42f * d
+                        val minC = maxOf(halfSpanPx + 2f * d, widthPx / 8f)
+                        val padXPx = ((4f * minC - widthPx / 2f) / 3f).coerceIn(0f, widthPx * 0.14f)
+                        val slotWPx = ((widthPx - padXPx * 2f) / 4f).coerceAtLeast(1f)
+                        val cxPx = padXPx + slotWPx * (visualPos + 0.5f)
+                        val cxDp = with(density) { cxPx.toDp() }
+                        val padXDp = with(density) { padXPx.toDp() }
+                        val barHDp = 60.dp
+                        val svgHDp = 90.dp
+                        val badgeSize = if (isDragging) 44.dp else 40.dp
+
+                        Canvas(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(svgHDp)
+                        ) {
+                            val path = buildRaisedHillPath(size.width, size.height, cxPx, risePx, halfSpanPx)
+                            drawPath(path, p.surfaceCard)
+                            drawPath(path, p.borderHairline, style = Stroke(width = 1.2f * d))
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = p.accentPrimary,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = cxDp - badgeSize / 2f, y = if (isDragging) 3.dp else 6.dp)
+                                .size(badgeSize)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(items[nearestIdx].third, contentDescription = items[nearestIdx].second, tint = p.onAccentPrimary, modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHDp).padding(horizontal = padXDp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items.forEachIndexed { idx, (tab, label, icon) ->
+                                val selected = idx == nearestIdx
+                                Column(
+                                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).clickable { onSelect(tab) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    if (!selected) {
+                                        Icon(icon, contentDescription = label, tint = p.inkSecondary, modifier = Modifier.size(19.dp))
+                                        Spacer(Modifier.height(2.dp))
+                                    } else {
+                                        Spacer(Modifier.height(16.dp))
+                                    }
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                        color = if (selected) p.accentPrimary else p.inkSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        // C. SQUIRCLE_RAIL
+                        val padOut = 14.dp
+                        val railH = 58.dp
+                        val slotW = (maxWidth - padOut * 2f) / 4f
+                        val cxDp = padOut + slotW * (visualPos + 0.5f)
+                        val frac = visualPos - nearestIdx
+                        val badgeSize = if (isDragging) 48.dp else 44.dp
+                        val tilt = (frac * 22f).coerceIn(-14f, 14f)
+
+                        Surface(
+                            shape = CircleShape,
+                            color = p.surfaceCard,
+                            border = BorderStroke(1.dp, p.borderHairline),
+                            shadowElevation = if (p.isDark) 0.dp else 8.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = padOut, vertical = 10.dp)
+                                .fillMaxWidth()
+                                .height(railH)
+                        ) {
+                            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                items.forEachIndexed { idx, (tab, label, icon) ->
+                                    val selected = idx == nearestIdx
+                                    Column(
+                                        modifier = Modifier.weight(1f).heightIn(min = 50.dp).clickable { onSelect(tab) },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        if (!selected) {
+                                            Icon(icon, contentDescription = label, tint = p.inkSecondary, modifier = Modifier.size(19.dp))
+                                            Spacer(Modifier.height(2.dp))
+                                        } else {
+                                            Spacer(Modifier.height(18.dp))
+                                        }
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                            color = if (selected) p.accentPrimary else p.inkSecondary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(15.dp),
+                            color = p.accentPrimary,
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = cxDp - badgeSize / 2f, y = if (isDragging) 0.dp else 4.dp)
+                                .size(badgeSize)
+                                .scale(if (isDragging) 1.04f else 1f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = items[nearestIdx].third,
+                                    contentDescription = items[nearestIdx].second,
+                                    tint = p.onAccentPrimary,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+                        // Silence unused lint while keeping tilt ready for future AnimatedFloat rotation
+                        @Suppress("UNUSED_EXPRESSION") tilt
                     }
                 }
             }

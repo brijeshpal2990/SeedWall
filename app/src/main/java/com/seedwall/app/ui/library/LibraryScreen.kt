@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -128,12 +129,13 @@ fun LibraryScreen(
     onSetExportFormat: (ExportFormat) -> Unit,
     onExportBackup: () -> Unit,
     onRestoreBackupUri: (Uri) -> Unit,
-    onOverlayChanged: (Boolean) -> Unit
+    onOverlayChanged: (Boolean) -> Unit,
+    onSetEdgeBlur: (Boolean) -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     val p = LocalMattePalette.current
     var activeTab by remember { mutableStateOf(LibraryTab.FAVORITES) }
     var showQrModal by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
     var showNewCollection by remember { mutableStateOf(false) }
     var newCollectionName by remember { mutableStateOf("") }
 
@@ -147,7 +149,7 @@ fun LibraryScreen(
     val seedKb = remember(history, favorites) { ((history.size * 340L + favorites.size * 340L) / 1024L).coerceAtLeast(1L) }
     val savedMb = remember(savedExports) { savedExports.sumOf { it.sizeBytes } / (1024f * 1024f) }
 
-    val anyModalOpen = showQrModal || showSettings || showNewCollection
+    val anyModalOpen = showQrModal || showNewCollection
     androidx.compose.runtime.LaunchedEffect(anyModalOpen) { onOverlayChanged(anyModalOpen) }
 
     Column(
@@ -169,7 +171,7 @@ fun LibraryScreen(
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                 color = p.inkPrimary
             )
-            IconButton(onClick = { showSettings = true }) {
+            IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Rounded.Settings, contentDescription = strings.settingsTitle, tint = p.inkPrimary)
             }
         }
@@ -344,7 +346,8 @@ fun LibraryScreen(
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(104.dp))
+        Spacer(Modifier.navigationBarsPadding())
     }
 
     if (showQrModal) {
@@ -396,27 +399,6 @@ fun LibraryScreen(
                 }
             }
         }
-    }
-
-    if (showSettings) {
-        SettingsFullDialog(
-            prefs = prefs,
-            motionSettings = motionSettings,
-            capabilities = capabilities,
-            strings = strings,
-            onSetTheme = onSetTheme,
-            onSetPaletteTheme = onSetPaletteTheme,
-            onSetNavBarStyle = onSetNavBarStyle,
-            onSetLanguage = onSetLanguage,
-            onSetBlurOverride = onSetBlurOverride,
-            onSetLaunchAnim = onSetLaunchAnim,
-            onSetHaptics = onSetHaptics,
-            onSetSounds = onSetSounds,
-            onSetExportFormat = onSetExportFormat,
-            onExportBackup = onExportBackup,
-            onRestoreBackupUri = onRestoreBackupUri,
-            onDismiss = { showSettings = false }
-        )
     }
 }
 
@@ -510,7 +492,7 @@ private fun SeedImportQrDialog(
 }
 
 @Composable
-private fun SettingsFullDialog(
+fun SettingsFullDialog(
     prefs: UserPreferences,
     motionSettings: MotionSettings,
     capabilities: DeviceCapabilities,
@@ -526,6 +508,7 @@ private fun SettingsFullDialog(
     onSetExportFormat: (ExportFormat) -> Unit,
     onExportBackup: () -> Unit,
     onRestoreBackupUri: (Uri) -> Unit,
+    onSetEdgeBlur: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val p = LocalMattePalette.current
@@ -545,6 +528,7 @@ private fun SettingsFullDialog(
                 .fillMaxSize()
                 .background(p.bgCanvas)
                 .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -554,7 +538,7 @@ private fun SettingsFullDialog(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(strings.settingsTitle, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.inkPrimary, modifier = Modifier.padding(start = 6.dp))
                     Surface(shape = CircleShape, color = p.accentContainer) {
-                        Text("v2.0", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.onAccentContainer, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                        Text("v3.0.1", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.onAccentContainer, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                     }
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Close", tint = p.inkPrimary) }
@@ -730,7 +714,6 @@ private fun SettingsFullDialog(
                     }
                 }
 
-                // Privacy Proof Card
                 MatteCard {
                     Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                         Icon(Icons.Rounded.Shield, contentDescription = null, tint = p.statusActive)

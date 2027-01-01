@@ -1,30 +1,95 @@
 package com.seedwall.app.domain.model
 
-enum class EngineType(val prefix: String, val label: String) {
-    AURORA("AURO", "Aurora"),
-    MARBLE("MRBL", "Marble"),
-    ARCH("ARCH", "Arch"),
-    ORIGAMI("ORIG", "Origami"),
-    VORONOI("CRYS", "Crystal"),
-    MOUNTAIN("PEAK", "Peaks"),
-    MESH("MESH", "Mesh"),
-    LEAVES("LEAF", "Leaves"),
-    BOKEH("BOKH", "Bokeh"),
-    HORIZON("HRZN", "Horizon"),
-    MANDALA("MAND", "Mandala"),
-    AMOLED_BEAM("BEAM", "Beam"),
-    TOPO("TOPO", "Topo"),
-    WAVES("WAVE", "Waves"),
-    FLOW("FLOW", "Flow"),
-    GEO("GEO0", "Geo"),
-    NOISE("NOIS", "Grain"),
-    COSMO("COSM", "Cosmo"),
-    RIPPLE("RIPL", "Ripple"),
-    PRISM("PRSM", "Prism"),
-    BOTANIC("BOTN", "Botanic"),
-    TERRAIN("TERR", "Terrain");
+enum class EngineCategory(val label: String) {
+    ALL("All"),
+    NATURE("Nature"),
+    SPACE("Space"),
+    ART("Art"),
+    ABSTRACT("Abstract"),
+    MINIMAL("Minimal")
+}
 
-    val isV2Showcase: Boolean get() = ordinal < 12
+enum class EngineType(
+    val prefix: String,
+    val label: String,
+    val category: EngineCategory = EngineCategory.ABSTRACT
+) {
+    // --- Existing 22 Engines (preserved for saved seed compatibility) ---
+    AURORA("AURO", "Aurora", EngineCategory.SPACE),
+    MARBLE("MRBL", "Marble", EngineCategory.ABSTRACT),
+    ARCH("ARCH", "Arch", EngineCategory.MINIMAL),
+    ORIGAMI("ORIG", "Origami", EngineCategory.ART),
+    VORONOI("CRYS", "Crystal", EngineCategory.ART),
+    MOUNTAIN("PEAK", "Peaks", EngineCategory.NATURE),
+    MESH("MESH", "Mesh", EngineCategory.ABSTRACT),
+    LEAVES("LEAF", "Leaves", EngineCategory.NATURE),
+    BOKEH("BOKH", "Bokeh", EngineCategory.ABSTRACT),
+    HORIZON("HRZN", "Horizon", EngineCategory.NATURE),
+    MANDALA("MAND", "Mandala", EngineCategory.ART),
+    AMOLED_BEAM("BEAM", "Beam", EngineCategory.MINIMAL),
+    TOPO("TOPO", "Topo", EngineCategory.MINIMAL),
+    WAVES("WAVE", "Waves", EngineCategory.NATURE),
+    FLOW("FLOW", "Flow", EngineCategory.ABSTRACT),
+    GEO("GEO0", "Geo", EngineCategory.ART),
+    NOISE("NOIS", "Grain", EngineCategory.MINIMAL),
+    COSMO("COSM", "Cosmo", EngineCategory.SPACE),
+    RIPPLE("RIPL", "Ripple", EngineCategory.MINIMAL),
+    PRISM("PRSM", "Prism", EngineCategory.ABSTRACT),
+    BOTANIC("BOTN", "Botanic", EngineCategory.NATURE),
+    TERRAIN("TERR", "Terrain", EngineCategory.NATURE),
+
+    // --- 12 Scenic / Nature Engines ---
+    PINE_FOREST("PINE", "Pine Mist", EngineCategory.NATURE),
+    ALPINE_VALLEY("ALPN", "Snow Valley", EngineCategory.NATURE),
+    DESERT_DUNES("DUNE", "Sand Dunes", EngineCategory.NATURE),
+    LIGHTHOUSE("LTHS", "Lighthouse", EngineCategory.NATURE),
+    WATERFALL("FALL", "Waterfall", EngineCategory.NATURE),
+    SAKURA("SAKR", "Blossom", EngineCategory.NATURE),
+    BAMBOO("BMB0", "Bamboo", EngineCategory.NATURE),
+    CANYON("CANY", "Canyon", EngineCategory.NATURE),
+    ISLAND_SUN("ISLD", "Island Sun", EngineCategory.NATURE),
+    VOLCANO("VOLC", "Volcano", EngineCategory.NATURE),
+    MIST_BRIDGE("BRDG", "Mist Bridge", EngineCategory.NATURE),
+    AUTUMN_HILLS("ATMN", "Autumn Hills", EngineCategory.NATURE),
+
+    // --- 10 Space / Cosmos Engines ---
+    SATURN("STRN", "Saturn", EngineCategory.SPACE),
+    GALAXY("GLXY", "Galaxy", EngineCategory.SPACE),
+    METEOR("MTOR", "Meteors", EngineCategory.SPACE),
+    ECLIPSE("ECLP", "Eclipse", EngineCategory.SPACE),
+    STAR_TRAILS("TRLS", "Star Trails", EngineCategory.SPACE),
+    MILKY_WAY("MLKY", "Milky Way", EngineCategory.SPACE),
+    TWIN_MOONS("TWMN", "Twin Moons", EngineCategory.SPACE),
+    NEBULA("NEBL", "Nebula", EngineCategory.SPACE),
+    CRESCENT_HALO("CRSN", "Moon Halo", EngineCategory.SPACE),
+    AURORA_PILLARS("PLLR", "Sky Pillars", EngineCategory.SPACE),
+
+    // --- 11 Graphic / Art Engines ---
+    BAUHAUS("BAUH", "Bauhaus", EngineCategory.ART),
+    ART_DECO("DECO", "Art Deco", EngineCategory.ART),
+    ISOMETRIC("ISOM", "Iso Cubes", EngineCategory.ART),
+    HONEYCOMB("HEXY", "Honeycomb", EngineCategory.ART),
+    STAINED_GLASS("GLAS", "Lead Glass", EngineCategory.ART),
+    KINETIC_RINGS("KNET", "Kinetic", EngineCategory.ART),
+    MOIRE("MOIR", "Moire", EngineCategory.ART),
+    SUMI_INK("SUMI", "Ink Wash", EngineCategory.ART),
+    QUILLING("QUIL", "Quilling", EngineCategory.ART),
+    WOVEN("WOVN", "Weave", EngineCategory.ART),
+    TERRAZZO("TRZO", "Terrazzo", EngineCategory.ART),
+
+    // --- 10 Futuristic / Abstract / Minimal Engines ---
+    SYNTHWAVE("SYNT", "Synthwave", EngineCategory.ABSTRACT),
+    LIGHT_SHAFTS("SHFT", "Light Rays", EngineCategory.MINIMAL),
+    MONOLITH("MNLT", "Monolith", EngineCategory.MINIMAL),
+    GLASS_RIPPLES("GLRP", "Glassy", EngineCategory.ABSTRACT),
+    CONCENTRIC("CNCT", "Pulse", EngineCategory.MINIMAL),
+    CHROME_RIBBON("CHRM", "Chrome", EngineCategory.ABSTRACT),
+    PIXEL_HORIZON("PIXL", "Pixel Dusk", EngineCategory.ART),
+    SOUNDWAVE("SNDW", "Soundwave", EngineCategory.MINIMAL),
+    PRISM_TUNNEL("TNNL", "Tunnel", EngineCategory.ABSTRACT),
+    SILK_CAUSTICS("CAUS", "Caustics", EngineCategory.ABSTRACT);
+
+    val isV2Showcase: Boolean get() = ordinal < 12 || ordinal >= 22
 
     companion object {
         val v2Entries: List<EngineType> = entries.filter { it.isV2Showcase }
@@ -37,10 +102,20 @@ enum class EngineType(val prefix: String, val label: String) {
 }
 
 enum class NavBarStyle(val label: String, val subtitle: String) {
-    EDGE_CUTOUT("Edge Cut-Out", "Full-width · 0 pinch"),
-    FLOATING_CUTOUT("Floating Cut-Out", "Safe flat shoulders"),
-    SLIDER_CAPSULE("Slider Capsule", "Hardware pill track"),
-    ELASTIC_STRETCH("Elastic Stretch", "Morphs mid-slide")
+    EDGE_CUTOUT("A. Cutout Circle", "Symmetric circular cradle"),
+    RAISED_HILL("B. Raised Hill", "Inverted dome wave"),
+    SQUIRCLE_RAIL("C. Squircle Rail", "Tilting diamond badge"),
+    SPLIT_ORB("H. Split + Orb", "3-tab pill + Auto orb");
+
+    companion object {
+        fun fromStored(raw: String?): NavBarStyle = when (raw) {
+            "EDGE_CUTOUT" -> EDGE_CUTOUT
+            "RAISED_HILL" -> RAISED_HILL
+            "SQUIRCLE_RAIL" -> SQUIRCLE_RAIL
+            "SPLIT_ORB" -> SPLIT_ORB
+            else -> EDGE_CUTOUT
+        }
+    }
 }
 
 enum class M3ePaletteTheme(val label: String) {

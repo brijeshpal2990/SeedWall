@@ -223,7 +223,7 @@ object WavesEngine : ProceduralEngine {
         endExclusive: Int
     ) {
         val colors = resolvedColors(recipe)
-        val total = recipe.params.layers.coerceIn(4, 10)
+        val total = recipe.params.layers.coerceIn(2, 12)
         val shadowAlpha = (recipe.params.shadowDepth * 95f).toInt().coerceIn(0, 120)
         val scale = width / 1080f
 
@@ -279,14 +279,14 @@ object WavesEngine : ProceduralEngine {
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        val total = recipe.params.layers.coerceIn(4, 10)
+        val total = recipe.params.layers.coerceIn(2, 12)
         val split = if (recipe.text.enabled && recipe.text.depthBehind) max(1, total / 2 - 1) else total
         drawLayerRange(canvas, width, height, recipe, 0, split)
     }
 
     override fun drawForegroundOcclusion(canvas: Canvas, width: Int, height: Int, recipe: WallpaperRecipe) {
         if (!recipe.text.enabled || !recipe.text.depthBehind) return
-        val total = recipe.params.layers.coerceIn(4, 10)
+        val total = recipe.params.layers.coerceIn(2, 12)
         val split = max(1, total / 2 - 1)
         drawLayerRange(canvas, width, height, recipe, split, total)
     }
@@ -585,7 +585,7 @@ object CosmoEngine : ProceduralEngine {
         val cx = width * 0.5f
         val cy = height * (0.52f + recipe.params.panY * 0.12f)
         val maxR = min(width, height) * 0.44f * recipe.params.scale.coerceIn(0.65f, 1.55f)
-        val orbitCount = recipe.params.layers.coerceIn(1, 8)
+        val orbitCount = recipe.params.layers.coerceIn(1, 12)
         canvas.save()
         canvas.rotate(recipe.params.angle, cx, cy)
         for (i in 1..orbitCount) {

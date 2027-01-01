@@ -17,8 +17,8 @@ class SeedWallApplication : Application() {
         super.onCreate()
         appScope.launch {
             val dao = SeedWallDatabase.get(this@SeedWallApplication).dao()
-            // Cleanly upgrade starters to v2.0 (22 engines, 0% default grain) while preserving all user favorites!
-            if (dao.getRecipeById("v2_starter_001") == null) {
+            // Cleanly upgrade starters to v3.0 MEGA Offline (65 engines, 325+ templates) while preserving all user favorites!
+            if (dao.getRecipeById("v3_mega_001") == null) {
                 dao.deleteUnfavoritedStarters()
             }
             val built = StarterRecipes.buildAll()

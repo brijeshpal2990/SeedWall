@@ -1,62 +1,73 @@
 <p align="center">
-  <img src="docs/seedwall_logo.jpg" alt="SeedWall Logo" width="120" />
+  <img src="docs/seedwall_logo_v3.png" alt="SeedWall v3.0.1 Logo" width="128" />
 </p>
 
 <h1 align="center">SeedWall</h1>
 
 <p align="center">
-  <strong>100% Offline-First Procedural 4K Wallpaper Studio &amp; Auto-Changer for Android</strong><br />
-  Zero <code>INTERNET</code> permission · Zero login · Zero ads · Tactile Matte UI
+  <strong>100% Offline Procedural 4K Wallpaper Studio &amp; Auto-Changer for Android</strong><br />
+  65 Distinct Engines · 366+ Ready Templates · Zero <code>INTERNET</code> Permission · Zero Ads · Non-Debuggable Release
 </p>
 
 ---
 
 ## Why SeedWall?
 
-Most wallpaper apps are packed with ads, trackers, watermarks, low-resolution recycled images, and mandatory cloud downloads. **SeedWall** takes the opposite approach: every single wallpaper is generated mathematically right on your device — turning tiny **8-character seed codes** (like `TOPO-84F2` or `WAVE-9K2M`) into crisp, anti-banded **4K artwork** with **0 MB of internet usage**.
+Most wallpaper apps are packed with ads, trackers, watermarks, low-resolution recycled images, and mandatory cloud downloads. **SeedWall** runs **100% offline** on your device — turning tiny **8-character seed codes** (like `MAND-2798` or `PINE-4K1A`) into crisp **4K artwork** with **zero internet usage**, **no login**, and **a lightweight `5.2 MB` APK**.
 
 ---
 
-## Previews (Phase 3 Design Mockups)
+## Real App Screenshots (`v3.0.1` on Android)
 
 <p align="center">
-  <img src="docs/seedwall_launch.jpg" alt="SeedWall Launch Glide Screen" width="260" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/seedwall_explore.jpg" alt="SeedWall Explore Screen" width="260" />
+  <img src="docs/shot_explore.png" alt="SeedWall Explore Screen" width="210" />
+  &nbsp;&nbsp;
+  <img src="docs/shot_studio.png" alt="SeedWall Studio Live Editor" width="210" />
+  &nbsp;&nbsp;
+  <img src="docs/shot_settings.png" alt="SeedWall Settings v3.0.1" width="210" />
+  &nbsp;&nbsp;
+  <img src="docs/shot_auto.png" alt="SeedWall Auto-Change Scheduler" width="210" />
 </p>
 
-> *Note: Mockups reflect the approved Phase 3 matte design family. In the shipped app, card footer strips are 100% solid opaque matte (zero translucency), thumbnails use a taller portrait ratio, and extra bottom spacing keeps the floating `Shuffle` button clear of card actions.*
+> *Captured directly from a real Android device running `SeedWall v3.0.1` — framed in minimal dark phone mockups with zero edits to the app UI.*
+
+### How It Works
+- **Explore (`65 engines · 366 offline`):** Browse curated staggered masonry wallpapers by category (`All`, `Nature`, `Space`, `Art`, `Abstract`, `Minimal`, `AMOLED`, `Text`, `Dynamic`), tap **`+5`** anytime to add 5 fresh unique engines at the top with shimmering `NEW` badges, double-tap to favorite, long-press for quick actions, or open **`⚙ Settings`** right from the top header.
+- **Studio Live Editor:** Every slider (`Scale`, `Layers`, `Density`, `Angle`, `Detail`, `Zoom`, `Grain`, `Paper`, `Halftone`, `Shadow Depth`) runs **unclamped** for live 1:1 fidelity matching the final 4K export. Add custom **English or Hindi depth-layer text** using **24 bundled OFL fonts**.
+- **Settings (`v3.0.1`):** Switch live between **4 sliding bottom navigation docks** (`A. Cutout Circle`, `B. Raised Hill`, `C. Squircle Rail`, `H. Split + Orb`), **Material You** color themes (`Dynamic`, `Clay`, `Sage`, `Indigo`, `Plum`, `Ocean`), **English / हिन्दी (देवनागरी)**, motion/blur tier settings, haptics, sounds, and JSON backup/restore.
+- **Auto-Change Scheduler:** Rotate wallpapers automatically (`1h` to `Daily`) across **Home**, **Lock**, or **Both** from `Random Infinite`, `Favorites`, `Collection`, or `Dynamic Time/Moon`, using **Static 4K** (lowest battery) or **Live Service**, complete with 1-tap **`Undo Last`**.
 
 ---
 
-## Key Features (`SeedWall v2.0`)
+## Key Features (`SeedWall v3.0.1 — Offline MEGA`)
 
-- **22 Distinct Procedural Wallpaper Engines (12 Brand-New in v2.0!):**
-  - **New v2.0 Signature Engines:** `Aurora`, `Arch`, `Marble`, `AMOLED Beam`, `Peaks`, `Horizon`, `Origami`, `Mesh`, `Crystal`, `Leaves`, `Bokeh`, and `Mandala`.
-  - **Classic 10 Engines:** `Terrain`, `Botanic`, `Prism`, `Ripple`, `Topo`, `Waves`, `Flow`, `Geo`, `Grain`, and `Cosmo`.
-- **Sticky `+5 Fresh` Button & Cumulative Glowing `NEW` Borders:**
-  Always visible in the top bar (no scrolling required). Each tap generates **5 distinct engines** placed right at the top with animated shimmering glow borders and **`NEW`** badges (`5 → 10 → 15`). Opening a card clears only its glow; tap **`Mark seen`** anytime to clear all.
-- **4 Switchable Pill-Shaped Sliding Bottom Navigation Bars:**
-  Choose live in **Settings** (`Edge Cut-Out`, `Floating Cut-Out`, `Slider Capsule`, `Elastic Stretch`) — all support instant tap and horizontal press-and-slide drag with zero corner pinch.
-- **Material 3 Expressive (Material You) Tactile Matte Theme:**
-  Supports **Android 12+ Dynamic Wallpaper Colors** plus 5 curated light/dark matte palettes (`Clay`, `Sage`, `Indigo`, `Plum`, `Ocean`) — **zero frosted glass**, zero banding artifacts.
-- **Razor-Sharp Real-Aspect Previews & Zero Default Grain:**
-  `540px` crisp Explore thumbnails (`2-Col / 3-Col` toggle), real device **`9:20` aspect ratio** across Explore/Studio/Preview, **`360×800` → `1080×2400`** Studio settle renders, and **`0%` default film grain**.
-- **Custom Depth-Layer Typography (24 Bundled Offline OFL Fonts):**
-  Includes **12 English (Latin)** and **12 Hindi (Devanagari)** Google Fonts bundled directly inside the APK with HarfBuzz shaping (`StaticLayout`).
-- **Offline Photo-to-Art, Dynamic `Cosmo`, Auto-Scheduler, QR & JSON Backup:**
-  6 offline photo art styles, Moon Phase / Year Grid / Time-of-Day math, `WorkManager` auto-rotation (`1h`–`Daily`), 8-char Seed Codes + offline QR (ZXing), validated JSON Backup/Restore, Room DB `v1 → v2` migration preserving favorites, independent Haptics & Sounds toggles, and never blocks OS screenshots (no `FLAG_SECURE`).
+- **65 Genuinely Distinct Procedural Engines (43 Brand-New in v3.0!):**
+  - **Nature / Scenic (12 new):** `Pine Mist`, `Snow Valley`, `Sand Dunes`, `Lighthouse`, `Waterfall`, `Blossom`, `Bamboo`, `Canyon`, `Island Sun`, `Volcano`, `Mist Bridge`, `Autumn Hills`.
+  - **Space / Cosmos (10 new):** `Saturn`, `Galaxy`, `Meteors`, `Eclipse`, `Star Trails`, `Milky Way`, `Twin Moons`, `Nebula`, `Moon Halo`, `Sky Pillars`.
+  - **Art / Geometric (11 new):** `Bauhaus`, `Art Deco`, `Iso Cubes`, `Honeycomb`, `Lead Glass`, `Kinetic`, `Moire`, `Ink Wash`, `Quilling`, `Weave`, `Terrazzo`.
+  - **Abstract / Minimal (10 new):** `Synthwave`, `Light Rays`, `Monolith`, `Glassy`, `Pulse`, `Chrome`, `Pixel Dusk`, `Soundwave`, `Tunnel`, `Caustics`.
+  - **Classic & v2.0 (22 preserved):** `Aurora`, `Marble`, `Arch`, `Origami`, `Crystal`, `Peaks`, `Mesh`, `Leaves`, `Bokeh`, `Horizon`, `Mandala`, `Beam`, `Topo`, `Waves`, `Flow`, `Geo`, `Grain`, `Cosmo`, `Ripple`, `Prism`, `Botanic`, `Terrain`.
+- **366+ Ready Offline Starters (`0%` default grain):** Crisp previews right after install while preserving saved user favorites during upgrades.
+- **Brand-New Minimal App Icon & Clean Edge-to-Edge UI:** Removed dark top/bottom header strips in Explore for a clean floating-pill layout and added a new midnight-aurora gradient frame icon.
+- **Safe System Navigation Insets:** Proper `navigationBarsPadding()` and `imePadding()` across Explore Preview, Studio, Auto, Library, and Settings so buttons never hide behind 3-button or gesture bars.
+- **24 Bundled Offline OFL Fonts:** 12 English (Latin) + 12 Hindi (Devanagari) with HarfBuzz shaping.
+- **Offline QR Codes, Photo-to-Art & JSON Backup:** Share exact wallpapers via 8-char seed codes or offline ZXing QR codes, plus validated local JSON backup/restore.
 
 ---
 
-## Honest Offline vs. Online Notes
+## Download APK
 
-- **What runs 100% offline:** All 22 procedural engines, 88 curated starters, 24 OFL fonts, Photo-to-Art, Moon Phase / Year Grid / Time-of-Day math, PNG/WebP 4K export, QR encoding/decoding, JSON backup/restore, and `WallpaperManager` auto-rotation.
-- **Manifest proof:** `android.permission.INTERNET` is **intentionally not declared** in `AndroidManifest.xml`.
-- **Real-world limits:**
-  - Does not generate photorealistic AI images (cars, people, live weather).
-  - Aggressive OEM battery savers (Xiaomi, Oppo, Realme, Vivo, Samsung) may delay exact hourly background switches until wake/unlock; SeedWall runs idempotent catch-up on app open and provides a Battery Health guide plus an optional Live Wallpaper service.
-  - Some OEM ROMs restrict third-party apps from changing the Lock Screen wallpaper automatically; SeedWall detects this honestly, updates the Home Screen, and surfaces a manual `Save 4K` notice.
+Pre-built **signed, R8-minified, non-debuggable Release APKs** are published under **[GitHub Releases](https://github.com/brijeshpal2990/SeedWall/releases)** (compiled `.apk` binaries are never committed to `main`).
+
+- **Latest Release:** [`SeedWall v3.0.1`](https://github.com/brijeshpal2990/SeedWall/releases/tag/v3.0.1) (`5.2 MB`, V2/V3 signed `CN=SeedWall`)
+
+---
+
+## Privacy & Permissions
+
+- **Zero `INTERNET` permission** declared in `AndroidManifest.xml`.
+- *(Note: `ACCESS_NETWORK_STATE` is merged automatically by Android's `WorkManager` library for scheduling; without `INTERNET`, the app cannot make network requests.)*
+- Zero login, zero ads, zero analytics, zero cloud storage.
 
 ---
 
@@ -64,19 +75,11 @@ Most wallpaper apps are packed with ads, trackers, watermarks, low-resolution re
 
 - **Platform:** Native Android (Kotlin, `minSdk = 26`, `targetSdk = 35`)
 - **UI:** Jetpack Compose + Material 3 Expressive (Tactile Matte + Dynamic Colors)
-- **Storage:** Room (SQLite, schema `v2` with `MIGRATION_1_2`) + DataStore Preferences
+- **Storage:** Room (SQLite) + DataStore Preferences
 - **Background:** WorkManager + `BootReceiver` + `WallpaperService`
-- **Graphics:** Android `Canvas`, `Path`, `BitmapShader`, `StaticLayout` (HarfBuzz), offline `k-means` & Sobel filters
+- **Graphics:** Android `Canvas`, `Path`, `BitmapShader`, `StaticLayout` (HarfBuzz)
 - **QR & Serialization:** `com.google.zxing:core:3.5.3` + `org.json`
 - **Fonts:** 24 SIL Open Font License (OFL 1.1) fonts via Google Fonts
-
----
-
-## Download APK
-
-Pre-built **signed, R8-minified, non-debuggable Release APKs** are published strictly under **[GitHub Releases](https://github.com/brijeshpal2990/SeedWall/releases)** (compiled `.apk` binaries are never committed to `main`).
-
-- **Latest Release:** [`SeedWall v2.0`](https://github.com/brijeshpal2990/SeedWall/releases/tag/v2.0)
 
 ---
 
@@ -87,18 +90,11 @@ Pre-built **signed, R8-minified, non-debuggable Release APKs** are published str
 ```bash
 git clone https://github.com/brijeshpal2990/SeedWall.git
 cd SeedWall
-./gradlew testDebugUnitTest assembleRelease
+./gradlew testDebugUnitTest assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease --offline
 ```
 
-The release APK will be generated at:
-`app/build/outputs/apk/release/app-release.apk` (unsigned unless `key.properties` or signing env vars are provided).
-
----
-
-## Privacy
-
-SeedWall collects **zero data**, requires **no account**, contains **no ads or analytics**, and has **no `INTERNET` permission**. All favorites, history seeds, schedules, and exports remain strictly on your device.
+Output: `app/build/outputs/apk/release/app-release.apk`
 
 ## License
 
-Bundled fonts are licensed under the **SIL Open Font License 1.1** (see the in-app *Open-Source Font Licenses* screen in Settings).
+Bundled fonts are licensed under the **SIL Open Font License 1.1** (see *Open-Source Font Licenses* in Settings).
